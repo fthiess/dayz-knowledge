@@ -1,0 +1,153 @@
+"""dayz-knowledge: builds the dataset about DayZ from the files of our server."""
+
+import argparse
+import subprocess
+import sys
+import tomllib
+from pathlib import Path
+
+from . import fetch as fetching
+from .configs import ConfigError
+from .extract import extract
+from .loot import LootError
+from .pack import pack
+from .report import report
+from .scripts import ScriptError
+from .store import read_facts, read_manifest, read_toml, write_facts
+from .verify import verify
+
+PROBLEMS = (fetching.FetchError, ConfigError, LootError, ScriptError, ValueError, KeyError, OSError)
+
+
+class Workplace:
+    """The paths in the data repository, from settings.toml."""
+
+    def __init__(self, settings: Path):
+        if not settings.exists():
+            raise ValueError(f"{settings} is missing. Copy settings.example.toml and fill it in.")
+        found = tomllib.loads(settings.read_text(encoding="utf-8"))
+        self.data = (settings.parent / found["data"]).resolve()
+        self.server: dict = found.get("server", {})
+        if not self.data.is_dir():
+            raise ValueError(f"{self.data} doesn't exist. Clone the data repository there.")
+        self.facts, self.snapshots = self.data / "facts", self.data / "snapshots"
+        self.database, self.report = self.data / "build/dayz.db", self.data / "build/report.md"
+
+    def snapshot(self, chosen: Path | None) -> Path:
+        files = sorted(self.snapshots.glob("*.tar.gz"), key=lambda file: file.stat().st_mtime)
+        if not chosen and not files:
+            raise ValueError("There is no snapshot yet. Run `dayz-knowledge fetch`.")
+        return chosen or files[-1]
+
+    def fetch(self) -> Path:
+        folders = [self.server[key] for key in ("game", "config", "versions")]
+        return fetching.fetch(self.server["host"], folders, self.snapshots)
+
+
+def do_fetch(place: Workplace, args: argparse.Namespace) -> int:
+    if args.dry_run:
+        print(f"Would read from {place.server['host']} into {place.snapshots}")
+        return 0
+    file = place.fetch()
+    print(f"Snapshot: {file.name}")
+    for name in fetching.check_report(fetching.unpack(file.read_bytes()))["skipped"]:
+        print(f"  skipped, because it isn't readable: {name}")
+    return 0
+
+
+def do_extract(place: Workplace, args: argparse.Namespace) -> int:
+    file = place.snapshot(args.snapshot)
+    files = fetching.unpack(file.read_bytes())
+    fetching.check_report(files)
+    (facts, unknown), manifest = extract(files), fetching.manifest(files)
+    counts = ", ".join(f"{len(records):,} {kind}" for kind, records in facts.items())
+    print(f"Facts: {counts}, from {file.name}")
+    before, old = read_facts(place.facts), read_manifest(place.facts)
+    problems = verify(facts, before, unknown, read_toml(place.data / "known.toml"))
+    for problem in problems:
+        print(f"  wrong: {problem}", file=sys.stderr)
+    if problems and not args.accept:
+        print("Nothing was changed. --accept uses these facts anyway.", file=sys.stderr)
+        return 1
+    if args.dry_run:
+        print("Everything is in order. Nothing was written, because of --dry-run.")
+        return 0
+    if old.get("contents") == manifest["contents"]:
+        manifest["read"] = old["read"]  # so that nothing changes if nothing has changed
+    write_facts(place.facts, facts, manifest)
+    place.report.parent.mkdir(exist_ok=True)
+    place.report.write_text(report(before, facts, old, manifest), encoding="utf-8", newline="\n")
+    print(f"What has changed: {place.report}")
+    return 0
+
+
+def do_pack(place: Workplace, args: argparse.Namespace) -> int:
+    facts = read_facts(place.facts)
+    if not facts["items"]:
+        raise ValueError("There are no facts yet. Run `dayz-knowledge update`.")
+    if args.dry_run:
+        print(f"Would write {place.database}")
+        return 0
+    aliases = read_toml(place.data / "aliases.toml").get("aliases", {})
+    pack(facts, read_toml(place.data / "known.toml"), aliases, read_manifest(place.facts), place.database)
+    print(f"Database: {place.database}, {place.database.stat().st_size / 1e6:.1f} MB")
+    return 0
+
+
+def do_update(place: Workplace, args: argparse.Namespace) -> int:
+    return do_fetch(place, args) or do_extract(place, args) or do_pack(place, args)
+
+
+def do_check(place: Workplace, args: argparse.Namespace) -> int:
+    """Compares versions only. It doesn't read the game's files again."""
+    manifest = read_manifest(place.facts)
+    versions = place.server["versions"]
+    command = [
+        "ssh",
+        "-o",
+        "BatchMode=yes",
+        place.server["host"],
+        f"cat {versions}/current.json; tail -n 1 {versions}/launches.jsonl",
+    ]
+    done = subprocess.run(command, capture_output=True, stdin=subprocess.DEVNULL)
+    if done.returncode:
+        raise fetching.FetchError(done.stderr.decode(errors="replace").strip())
+    changes = fetching.compare_versions(manifest, done.stdout.decode())
+    for change in changes:
+        print(change)
+    print("Run `dayz-knowledge update`." if changes else "The dataset is up to date.")
+    return 1 if changes else 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="dayz-knowledge", description=__doc__)
+    parser.add_argument("--settings", type=Path, default=Path("settings.toml"), help="default: settings.toml here")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name, action, text in (
+        ("update", do_update, "fetch, extract and pack. This is all you normally need"),
+        ("fetch", do_fetch, "read the files from the server into a snapshot"),
+        ("extract", do_extract, "turn a snapshot into facts, and check them"),
+        ("pack", do_pack, "build the database for agents from the facts"),
+        ("check", do_check, "say whether the server has changed since then"),
+    ):
+        command = commands.add_parser(name, help=text, description=text)
+        command.set_defaults(action=action, snapshot=None)
+        if name != "check":
+            command.add_argument("--dry-run", action="store_true", help="write nothing")
+        if name in ("update", "extract"):
+            command.add_argument("--accept", action="store_true", help="use the facts although a check fails")
+        if name == "extract":
+            command.add_argument("--snapshot", type=Path, help="default: the newest one")
+    args = parser.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):
+        stream.reconfigure(errors="replace")
+    try:
+        return args.action(Workplace(args.settings), args)
+    except PROBLEMS as error:
+        what = f"{error} is missing" if isinstance(error, KeyError) else error
+        print(f"Error: {what}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

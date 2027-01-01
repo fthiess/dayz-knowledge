@@ -1,0 +1,10 @@
+# Copy this to settings.toml, which isn't in Git.
+
+# The clone of the private data repository
+data = "../dayz-knowledge-extract"
+
+[server]
+host = "user@server"                 # as for ssh. It has to work without a password
+game = "/srv/dayz/server"            # where DayZ and the mods are installed
+config = "/opt/dayz/server/config"   # our settings, deployed from the server's repository
+versions = "/srv/dayz/versions"      # the record of what is installed and running

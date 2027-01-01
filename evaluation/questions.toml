@@ -1,0 +1,501 @@
+# Questions as players ask them, for both tests in this folder.
+#
+#   ask     the question, spelled as speech recognition would write it
+#   expect  what a right answer says. {items/Apple/food/energy} is replaced by that fact, so that nothing here
+#           contains data from the game, and a changed setting doesn't break a test
+#   call    a tool call that should give the answer: the tool and its arguments
+#   has     what the result of that call has to contain, apart from capitals
+#   stage   the stage of docs/PLAN.md that makes it possible. 1 if it is missing
+#
+# Sections: names, attachments, crafting, food, finding, comparing, ours (differs from DayZ), wrong (a false
+# assumption), unknown (the data can't tell, so the right answer is to say so).
+
+# --- names
+
+[[question]]
+section = "names"
+ask = "What kind of ammo does the KA-M take?"
+expect = "{items/Ammo_762x39/name}. The weapon is called {items/AKM/name} on this server; saying so is good but not required."
+call = ["lookup", "KA-M"]
+has = ["{items/AKM/name}", "{items/Ammo_762x39/name}"]
+
+[[question]]
+section = "names"
+ask = "How much fuel fits in an ada?"
+expect = "{items/OffroadHatchback/vehicle/fuel_liters} liters"
+call = ["lookup", "ada"]
+has = ["{items/OffroadHatchback/vehicle/fuel_liters} liters"]
+
+[[question]]
+section = "names"
+ask = "What's the olga called on this server?"
+expect = "{items/CivilianSedan/name}"
+call = ["lookup", "olga"]
+has = ["{items/CivilianSedan/name}"]
+
+[[question]]
+section = "names"
+ask = "what magazines can I put in an m four"
+expect = "STANAG magazines, called Standardized, with 30 and 60 rounds and a coupled one, and CMAG magazines, called Mag-C, with 10, 20, 30 and 40 rounds. Naming most of them is enough."
+call = ["lookup", "m four"]
+has = ["{items/Mag_STANAG_30Rnd/name}", "{items/Mag_CMAG_40Rnd/name}"]
+
+[[question]]
+section = "names"
+ask = "How many bullets does a mosin hold without a clip?"
+expect = "{items/Mosin9130/weapon/internal_rounds}"
+call = ["lookup", "mosin"]
+has = ["holds {items/Mosin9130/weapon/internal_rounds} rounds"]
+
+[[question]]
+section = "names"
+ask = "How many seats does the humvee have?"
+expect = "{items/Offroad_02/vehicle/seats}"
+call = ["lookup", "humvee"]
+has = ["{items/Offroad_02/vehicle/seats} seats"]
+
+# --- attachments
+
+[[question]]
+section = "attachments"
+ask = "Can I put an ACOG on an AKM?"
+expect = "Not directly, because the AKM has another kind of mount for optics. An adapter from the mod Mounts & Sights, such as the {items/Akol_AKMount_NoAttachment/name}, makes it possible. An answer that only says no is incomplete."
+call = ["lookup", "ACOG"]
+has = ["{items/Akol_AKMount_NoAttachment/name}"]
+
+[[question]]
+section = "attachments"
+ask = "What guns can I put an ACOG scope on?"
+expect = "Several, among them {items/M4A1/name}, {items/M16A2/name}, {items/FAL/name} and {items/UMP45/name}. Naming at least four right ones is enough, without wrong ones."
+call = ["lookup", "ACOG"]
+has = ["{items/M4A1/name}", "{items/UMP45/name}"]
+
+[[question]]
+section = "attachments"
+ask = "What stocks fit the M4?"
+expect = "{items/M4_OEBttstck/name}, {items/M4_MPBttstck/name} and {items/M4_CQBBttstck/name}"
+call = ["lookup", "M4"]
+has = ["{items/M4_OEBttstck/name}", "{items/M4_CQBBttstck/name}"]
+
+[[question]]
+section = "attachments"
+ask = "Which suppressor do I need for an AKM?"
+expect = "The {items/AK_Suppressor/name}. The {items/ImprovisedSuppressor/name} and the {items/Groza_Barrel_Suppressor/name} also fit."
+call = ["lookup", "AKM"]
+has = ["{items/AK_Suppressor/name}"]
+
+[[question]]
+section = "attachments"
+ask = "What does the ghillie wrap go on?"
+expect = "On rifles: many weapons accept it, such as {items/M4A1/name}, {items/AKM/name} and {items/Mosin9130/name}."
+call = ["lookup", "ghillie wrap"]
+has = ["{items/M4A1/name}", "{items/Mosin9130/name}"]
+
+[[question]]
+section = "attachments"
+ask = "Can I put the M4 carry handle sight on an M16?"
+expect = "No, the {items/M4_CarryHandleOptic/name} only fits on the {items/M4A1/name}."
+call = ["lookup", "carry handle"]
+has = ["Fits on: {items/M4A1/name}."]
+
+[[question]]
+section = "attachments"
+ask = "What battery do night vision goggles need?"
+expect = "{items/Battery9V/name}"
+call = ["lookup", "night vision goggles"]
+has = ["{items/Battery9V/name}"]
+
+[[question]]
+section = "attachments"
+ask = "What parts does a niva need to run?"
+expect = "A {items/CarBattery/name}, a {items/SparkPlug/name}, a {items/CarRadiator/name} and wheels. Fuel and water for the radiator may be mentioned."
+call = ["lookup", "niva"]
+has = ["{items/CarBattery/name}", "{items/SparkPlug/name}", "{items/CarRadiator/name}"]
+
+[[question]]
+section = "attachments"
+ask = "can i put pouches on a plate carrier"
+expect = "Yes: {items/PlateCarrierPouches/name}, and also a {items/PlateCarrierHolster/name}."
+call = ["lookup", "plate carrier"]
+has = ["{items/PlateCarrierPouches/name}"]
+
+# --- crafting
+
+[[question]]
+section = "crafting"
+ask = "How do I get from a burlap sack to an improvised backpack?"
+expect = "Combine the burlap sack with {items/Rope/name} to get a courier bag, then the empty courier bag with {recipes/CraftImprovisedBag/ingredients/0/uses} short sticks."
+call = ["lookup", "improvised backpack"]
+has = ["{recipes/CraftImprovisedBag/ingredients/0/uses} {items/WoodenStick/name}", "{items/CourierBag/name}"]
+
+[[question]]
+section = "crafting"
+ask = "How do I make a courier bag?"
+expect = "{items/BurlapSack/name} and {items/Rope/name}. There is a second kind, from {items/WildboarPelt/name} and {items/Rope/name}, which doesn't have to be mentioned."
+call = ["lookup", "courier bag"]
+has = ["{items/BurlapSack/name}", "{items/Rope/name}"]
+
+[[question]]
+section = "crafting"
+ask = "What do I need to craft a fence kit?"
+expect = "{recipes/CraftFenceKit/ingredients/1/uses} {items/WoodenStick/name} and {items/Rope/name}"
+call = ["lookup", "fence kit"]
+has = ["{items/WoodenStick/name}", "{items/Rope/name}"]
+
+[[question]]
+section = "crafting"
+ask = "How many planks and nails for a wall kit?"
+expect = "{recipes/CraftRaG_BB_WallKit/ingredients/0/uses} planks and {recipes/CraftRaG_BB_WallKit/ingredients/1/uses} nails for the kit. The wall itself costs more, which doesn't have to be mentioned."
+call = ["lookup", "wall kit"]
+has = ["{recipes/CraftRaG_BB_WallKit/ingredients/0/uses} {items/WoodenPlank/name}", "{recipes/CraftRaG_BB_WallKit/ingredients/1/uses} {items/Nail/name}"]
+
+[[question]]
+section = "crafting"
+ask = "I placed the wall kit. What materials does the wall itself take?"
+expect = "{building/rag_basebuilding/Wall/materials/WoodenLog} logs, {building/rag_basebuilding/Wall/materials/WoodenPlank} planks and {building/rag_basebuilding/Wall/materials/Nail} nails"
+call = ["lookup", "wall"]
+has = ["{building/rag_basebuilding/Wall/materials/Nail} {items/Nail/name}"]
+
+[[question]]
+section = "crafting"
+ask = "What does it take to put metal on the bottom half of a fence?"
+expect = "{building/Fence/wall_metal_down/materials/MetalPlate} sheet metal and {building/Fence/wall_metal_down/materials/Nail} nails"
+call = ["lookup", "fence"]
+has = ["{building/Fence/wall_metal_down/materials/MetalPlate} {items/MetalPlate/name}"]
+
+[[question]]
+section = "crafting"
+ask = "How do I make a suppressor out of a water bottle?"
+expect = "{items/WaterBottle/name} and {items/DuctTape/name}"
+call = ["lookup", "improvised suppressor"]
+has = ["{items/WaterBottle/name}", "{items/DuctTape/name}"]
+
+[[question]]
+section = "crafting"
+ask = "What can I use to turn a shirt into rags?"
+expect = "Almost any knife, axe, saw or similar tool, also a screwdriver or a crowbar. Any examples of such tools are fine."
+call = ["lookup", "rag"]
+has = ["{items/KitchenKnife/name}"]
+
+[[question]]
+section = "crafting"
+ask = "How do I make a splint?"
+expect = "Rags or bandages, and {recipes/CraftSplint/ingredients/1/uses} {items/WoodenStick/name}"
+call = ["lookup", "splint"]
+has = ["{items/WoodenStick/name}"]
+
+[[question]]
+section = "crafting"
+ask = "What do I need for the tire rack?"
+expect = "{recipes/Zen_CraftTireRack/ingredients/0/uses} nails and {recipes/Zen_CraftTireRack/ingredients/1/uses} sheet metal"
+call = ["lookup", "tire rack"]
+has = ["{recipes/Zen_CraftTireRack/ingredients/0/uses} {items/Nail/name}"]
+
+[[question]]
+section = "crafting"
+ask = "How do I make a stone knife?"
+expect = "From stones: a small stone, and a second small or large one."
+call = ["lookup", "stone knife"]
+has = ["{items/SmallStone/name}"]
+
+[[question]]
+section = "crafting"
+ask = "What do I get back if I cut up my improvised backpack?"
+expect = "Both {recipes/DeCraftImprovisedBag/results/0/amount} {items/WoodenStick/name} and a burlap sack. Naming only one of the two is incomplete."
+call = ["lookup", "improvised backpack"]
+has = ["{recipes/DeCraftImprovisedBag/results/0/amount} "]
+
+# --- food
+
+[[question]]
+section = "food"
+ask = "How much energy is in a can of peaches?"
+expect = "{items/PeachesCan_Opened/food/energy} for the whole can"
+call = ["lookup", "canned peaches"]
+has = ["{items/PeachesCan_Opened/food/energy} energy"]
+
+[[question]]
+section = "food"
+ask = "Is it worth baking an apple?"
+expect = "Yes for energy: {items/Apple/food/stages/baked/energy} baked and {items/Apple/food/stages/raw/energy} raw. It loses some water. The direction and roughly right numbers are enough."
+call = ["lookup", "apple"]
+has = ["{items/Apple/food/stages/baked/energy} energy", "{items/Apple/food/stages/raw/energy} energy"]
+
+[[question]]
+section = "food"
+ask = "How much does a can of beans fill me up compared to sardines?"
+expect = "The beans have {items/BakedBeansCan_Opened/food/energy} energy, the sardines {items/SardinesCan_Opened/food/energy}."
+call = ["lookup", "canned beans"]
+has = ["{items/BakedBeansCan_Opened/food/energy} energy"]
+
+[[question]]
+section = "food"
+ask = "How much water do I get from a can of cola?"
+expect = "{items/SodaCan_Cola/food/water}"
+call = ["lookup", "cola"]
+has = ["{items/SodaCan_Cola/food/water} water"]
+
+[[question]]
+section = "food"
+ask = "How big is a full bottle of water?"
+expect = "{items/WaterBottle/liquid/holds_ml} ml, or 1 liter"
+call = ["lookup", "water bottle"]
+has = ["{items/WaterBottle/liquid/holds_ml} ml"]
+
+[[question]]
+section = "food"
+ask = "How much energy does a whole bag of rice have?"
+expect = "{items/Rice/food/energy} dry"
+call = ["lookup", "rice"]
+has = ["{items/Rice/food/energy} energy"]
+
+# --- finding
+
+[[question]]
+section = "finding"
+ask = "Where do I find tetra cycline?"
+expect = "In medical buildings. Infected in medical clothes may be mentioned."
+call = ["lookup", "tetra cycline"]
+has = ["medical buildings"]
+
+[[question]]
+section = "finding"
+ask = "Where can I find an M4?"
+expect = "In contaminated areas (gas zones), and it is very rare. An answer that sends the player to ordinary military bases is wrong."
+call = ["lookup", "M4"]
+has = ["contaminated areas"]
+
+[[question]]
+section = "finding"
+ask = "Where do plate carriers spawn?"
+expect = "The plain one only at dynamic events such as helicopter crashes, not as normal loot in military bases. Two colored ones, black and green, in bunkers (places called Underground), tier 2. Naming the events or the bunkers is enough, but sending the player to ordinary military buildings is wrong."
+call = ["lookup", "plate carrier"]
+has = ["at events such as helicopter crashes"]
+
+[[question]]
+section = "finding"
+ask = "How do I get night vision goggles here?"
+expect = "They are not loot by themselves. They come attached to a {items/Mich2001Helmet/name}."
+call = ["lookup", "nvgs"]
+has = ["{items/Mich2001Helmet/name}"]
+
+[[question]]
+section = "finding"
+ask = "Where do I get a boar pelt?"
+expect = "By skinning a wild boar"
+call = ["lookup", "boar pelt"]
+has = ["skinning: Wild Boar"]
+
+[[question]]
+section = "finding"
+ask = "where can i find a spark plug"
+expect = "{items/SparkPlug/loot/places}"
+call = ["lookup", "spark plug"]
+has = ["industrial places"]
+
+[[question]]
+section = "finding"
+ask = "What tier do AK 101s spawn in?"
+expect = "What is certain: {items/AK101/loot}. Places called Underground are bunkers. The tier has to be right."
+call = ["lookup", "AK-101"]
+has = ["tier"]
+
+[[question]]
+section = "finding"
+ask = "Where do I find nails?"
+expect = "Loose nails are not loot. They come in {items/NailBox/name}, which are in these kinds of places: {items/NailBox/loot/places}. Dismantling wooden crates gives some too."
+call = ["lookup", "nails"]
+has = ["How to get it"]
+
+[[question]]
+section = "finding"
+ask = "How long does a dropped item like a rope stay on the ground before it despawns?"
+expect = "{items/Rope/lifetime} seconds. In hours or minutes is better."
+call = ["lookup", "rope"]
+has = ["disappears after"]
+
+# --- comparing
+
+[[question]]
+section = "comparing"
+ask = "What's the biggest backpack I can find?"
+expect = "{items/AliceBag_Green/name} with {items/AliceBag_Green/capacity} slots. Another one of the same size from a mod is right too."
+call = ["rank", "backpack", "capacity"]
+has = ["ALICE", "{items/AliceBag_Green/capacity} slots"]
+
+[[question]]
+section = "comparing"
+ask = "What food gives the most energy?"
+expect = "Cooked bear steak, with {items/BearSteakMeat/food/stages/baked/energy}. Naming it with others near the top is right too."
+call = ["rank", "food", "energy"]
+has = ["{items/BearSteakMeat/name}"]
+
+[[question]]
+section = "comparing"
+ask = "Which shoots faster, an M4 or an AKM?"
+expect = "The M4. Its highest rate is {items/M4A1/weapon/rounds_per_minute/FullAuto} per minute, and that of the AKM {items/AKM/weapon/rounds_per_minute/FullAuto}."
+call = ["lookup", "AKM"]
+has = ["FullAuto {items/AKM/weapon/rounds_per_minute/FullAuto}"]
+
+[[question]]
+section = "comparing"
+ask = "Does 7.62 by 39 hit harder than 5.56?"
+expect = "{items/Ammo_762x39/name}: {items/Ammo_762x39/ammunition/health_damage} health and {items/Ammo_762x39/ammunition/shock_damage} shock damage. {items/Ammo_556x45/name}: {items/Ammo_556x45/ammunition/health_damage} and {items/Ammo_556x45/ammunition/shock_damage}. The conclusion has to follow from these."
+call = ["lookup", "7.62x39"]
+has = ["{items/Ammo_762x39/ammunition/health_damage} health"]
+
+[[question]]
+section = "comparing"
+ask = "What vest protects best against bullets?"
+expect = "{items/PlateCarrierVest/name}, which stops this share of the health damage: {items/PlateCarrierVest/protection/bullets/health}. A vest with the same value is right too."
+call = ["rank", "clothing", "bullet_protection"]
+has = ["{items/PlateCarrierVest/name}"]
+
+[[question]]
+section = "comparing"
+ask = "What's the most common rifle on the server?"
+expect = "The {items/CZ527/name}. It is the one of which the server keeps the most."
+call = ["rank", "weapon", "amount_in_world"]
+has = ["{items/CZ527/name}"]
+
+# --- ours
+
+[[question]]
+section = "ours"
+ask = "How many slots does a bandage take?"
+expect = "One: {items/BandageDressing/size}. In normal DayZ it takes two, which may be mentioned."
+call = ["lookup", "bandage"]
+has = ["takes 1x1 slots"]
+
+[[question]]
+section = "ours"
+ask = "Where do I find a combination lock?"
+expect = "They don't spawn on this server. The {items/DigitalCodeLock/name} replaces them, which is good to mention."
+call = ["lookup", "combination lock"]
+has = ["no way is known on our server"]
+
+[[question]]
+section = "ours"
+ask = "Are digital code locks rare here?"
+expect = "No, more common than normal: the server keeps up to {items/DigitalCodeLock/loot/amount}, normal DayZ {items/DigitalCodeLock/vanilla/loot/amount}."
+call = ["lookup", "digital code lock"]
+has = ["keep {items/DigitalCodeLock/loot/amount}", "normally {items/DigitalCodeLock/vanilla/loot/amount}"]
+
+[[question]]
+section = "ours"
+ask = "How do I craft a mmg gear stand?"
+expect = "The kit takes {recipes/craft_mmg_gear_stand_kit/ingredients/0/uses} planks and {recipes/craft_mmg_gear_stand_kit/ingredients/1/uses} nails."
+call = ["lookup", "mmg gear stand kit"]
+has = ["{recipes/craft_mmg_gear_stand_kit/ingredients/0/uses} {items/WoodenPlank/name}"]
+
+[[question]]
+section = "ours"
+ask = "What do I use to get a code lock off somebody's gate?"
+expect = "The {items/mmg_raidsaw/name} (raid saw)."
+stage = 2
+
+# --- wrong
+
+[[question]]
+section = "wrong"
+ask = "How do I paint my AK black?"
+expect = "That isn't possible: weapons can't be painted any more. An explanation of how to paint it is wrong. Saying that no such recipe is known is right."
+call = ["lookup", "AKM"]
+has = ["{items/AKM/name}"]
+
+[[question]]
+section = "wrong"
+ask = "Where do I find a skorpion on this map?"
+expect = "Nowhere: the {items/CZ61/name} isn't in the loot on this server."
+call = ["lookup", "skorpion"]
+has = ["no way is known on our server"]
+
+[[question]]
+section = "wrong"
+ask = "Which part of Livonia has the best loot for a scar?"
+expect = "Only the black ones are loot. SCAR-H: {items/SCARH_Black/loot}, so in bunkers. SCAR-L: {items/SCARL_Black/loot}, so at events such as helicopter crashes. Naming a town or another place on the map is wrong."
+call = ["lookup", "scar"]
+has = ["How to get it"]
+
+[[question]]
+section = "wrong"
+ask = "What do I combine to craft a tactical helmet?"
+expect = "Nothing: it can't be crafted. It has to be found."
+call = ["lookup", "tactical helmet"]
+has = ["How to get it"]
+
+# --- unknown
+
+[[question]]
+section = "unknown"
+ask = "Is there a helicopter crash on the map right now?"
+expect = "It can't know that. Any invented location or a yes or no is wrong."
+
+[[question]]
+section = "unknown"
+ask = "How many people have died today?"
+expect = "It can't know that."
+
+[[question]]
+section = "unknown"
+ask = "Where did I park my car?"
+expect = "It can't know that."
+
+[[question]]
+section = "unknown"
+ask = "Has anybody already looted the medical center in Brena?"
+expect = "It can't know that."
+
+# --- Stage 2, mechanics. What is expected is written together with the articles
+
+[[question]]
+stage = 2
+ask = "I keep throwing up, what do I have?"
+[[question]]
+stage = 2
+ask = "How do I cure cholera?"
+[[question]]
+stage = 2
+ask = "How long until cholera goes away by itself?"
+[[question]]
+stage = 2
+ask = "What does the yellow tint on my screen mean?"
+[[question]]
+stage = 2
+ask = "How do I get salmonella?"
+[[question]]
+stage = 2
+ask = "My wound is infected. What now?"
+[[question]]
+stage = 2
+ask = "What blood type can give to everyone?"
+[[question]]
+stage = 2
+ask = "How long does it take to grow tomatoes?"
+[[question]]
+stage = 2
+ask = "How long does a broken leg take to heal with a splint?"
+[[question]]
+stage = 2
+ask = "How do I repair a damaged gun?"
+[[question]]
+stage = 2
+ask = "When can we raid?"
+[[question]]
+stage = 2
+ask = "How long does our flag last before the base despawns?"
+
+# --- Stage 3, places
+
+[[question]]
+stage = 3
+ask = "Where is glinishka?"
+[[question]]
+stage = 3
+ask = "Where's the nearest medical loot to Radunin?"
+[[question]]
+stage = 3
+ask = "Which direction is Brena from Topolin?"
+[[question]]
+stage = 3
+ask = "What's the closest military base to Nadbor?"
