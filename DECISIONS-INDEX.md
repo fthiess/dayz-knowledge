@@ -5,6 +5,7 @@
 | Form of the data, retrieval | D1 |
 | Name, scope | D2 |
 | Sources | D3 (no websites), D4 (the server) |
+| Reading the game's files | N1 (own readers), N2 (mistakes to avoid), N3 (what isn't understood) |
 | Updates and drift | D5 |
 | What is public and what is private | D6 |
-| Evaluation | D7 |
+| Evaluation | D7 (what is expected), N4 (first results) |

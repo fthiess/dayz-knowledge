@@ -29,3 +29,31 @@ The owner wants the project to be public. Committing the generated facts is wort
 ## D7: The expected results are hypotheses, not thresholds (2027-01-01, owner's call)
 
 They aren't derived from what players experience. Close to them is good enough. Far from them means that something is seriously wrong and has to be diagnosed.
+
+## N1: Own readers for the game's formats, no DayZ Tools (2027-01-01)
+
+The plan was to convert text configurations with `CfgConvert`, which needs Windows. None of ours uses a preprocessor, so a parser of about 100 lines is enough. It gave the same result as `CfgConvert` for all 16 files, apart from rounding. A file with preprocessor commands is refused.
+
+## N2: What was found by looking at the output (2027-01-01)
+
+Several mistakes gave plausible results. They are now extraction rules in the plan, with tests: sections spelled with other capitals (all weapons were missing), food values for 100 units instead of the item, recipes that are defined but not registered, several results of one recipe shown as alternatives, slots that suggest attachments which code forbids, and the energy of a whole raw fox, which nobody can eat. Reading whole answers found more than the tests did.
+
+As an independent check, the list of differences from DayZ contains exactly the changes that we have made on the server, and one weight that a mod changes.
+
+## N3: Some attachments and recipes are only partly understood (2027-01-01)
+
+54 active recipes have a condition in code that isn't one of the three usual ones, and 26 decide in code how much is used up. Tools say so. 40 entries, such as all fish, are only known from being mentioned in a script of an action. They count as perhaps obtainable, and `rank` says that. Two recipes of DayZ need items that no longer exist, and are left out (`known.toml`).
+
+## N4: First evaluation (2027-01-01)
+
+60 questions, one run each. Shares of correct and wrong answers; the rest was incomplete or declined:
+
+| | Haiku | Sonnet |
+|---|---|---|
+| Without tools (59 questions) | 20% and 68% | 47% and 36% |
+| With tools, first run (58 questions) | 83% and 9% | 95% and 5% |
+| With tools, final version | 95% and 2% | 100% and 0% |
+
+That is better than D7 expected. Half of the answers took less than about 2 seconds, and nearly all needed one round of tools.
+
+The final figures flatter the tools, because the tools were improved with the same questions. In the first run, four expected answers were wrong themselves, and the tools right. Questions by real players are still to come. They are the better test.

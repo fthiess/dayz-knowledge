@@ -1,6 +1,6 @@
 # `dayz-knowledge`: engineering design and development plan
 
-**Status:** approved by the owner on 2027-01-01. The state of the work is in `CLAUDE.md`.
+**Status:** approved by the owner on 2027-01-01. What stage 1 changed in the design is included (N1 to N4). The state of the work is in `CLAUDE.md`.
 **Date:** 2027-01-01
 
 ## Purpose
@@ -105,9 +105,12 @@ Each of these was found by getting a wrong result, or by reading the files. Each
 3. **Only registered recipes exist.** DayZ has 234 recipe files, but registers 143. The others, among them all recipes for painting weapons, are commented out. Mods register 75 more, and remove one. So 217 are active.
 4. **Comments and strings are parsed in one pass.** Registered recipes are disabled both with `//` and with a block comment around 60 lines.
 5. **A recipe's conditions can be in code.** 69 of DayZ's 143 active recipes have a condition in `CanDo` that the ingredient list doesn't show. The extractor marks them, and the condition is described in a note (see Notes).
-6. **Attachment compatibility is a match of slots, minus exceptions in code.** An item fits if its `inventorySlot` is among the `attachments` of the other. 71 methods in DayZ's scripts restrict this further. These are marked and described in the same way.
-7. **Food values are in one of two places:** in `Nutrition`, or per cooking stage in `FoodStages`, as an array whose order is defined in `FoodStage.c` (fullness, energy, water, nutritional index, toxicity, agents).
+6. **Attachment compatibility is a match of slots, minus exceptions in code.** An item fits if its `inventorySlot` is among the `attachments` of the other. 71 methods in DayZ's scripts restrict this further. Those that only name the things on which an attachment fits are read by the extractor: an M4's carry handle doesn't fit on an M16, although it has the right slot. The others are marked, and will be described in the same way.
+7. **Food values are in one of two places:** in `Nutrition`, or per cooking stage in `FoodStages`, as an array whose order is defined in `FoodStage.c` (fullness, energy, water, nutritional index, toxicity, agents). **They are for 100 units, not for the item** (`PlayerStomach.c`). An open can with the value 150 and 400 g of content gives 600. Facts contain both.
 8. **A nominal amount of 0 does not mean that an item can't be found.** It can still come attached to or inside another item (`cfgspawnabletypes.xml`), or with an event such as a helicopter crash or a vehicle. 142 and 225 of the 1,357 such entries in DayZ's own table do.
+9. **Mods' settings decide about recipes.** They contain amounts, such as the planks for a RaG kit, and switches that turn recipes off. Scripts refer to them by name, so the extractor looks them up in the settings that we deploy.
+10. **A recipe can have several results, and each has its own amount.** All of them are made. Several colors of one result are alternatives. 26 active recipes change amounts in code (`Do`), and are marked.
+11. **A nutritional value doesn't mean that something can be eaten.** A whole fish or fox has one, but has to be cut up first. What can be eaten has an action for it in `SetActions`.
 
 ### Ways to obtain an item
 
@@ -131,12 +134,12 @@ Facts are stored as JSON Lines, one record per line, sorted by identifier, with 
 |---|---|---|
 | `items.jsonl` | Class that a player can hold, wear, drive or place | Names, family, category, size, weight, capacity, origin (DayZ or which mod), ways to obtain, and by kind: food, medicine, weapon, ammunition, magazine, clothing, tool, vehicle |
 | `recipes.jsonl` | Active recipe | Ingredients with amounts, tools, results, whether ingredients are used up, condition |
-| `slots.jsonl` | Slot | What has it and what fits it |
-| `places.jsonl` | Named place in Livonia | Name, kind, position, number of loot buildings nearby by category and tier |
-| `buildings.jsonl` | Kind of building | Loot categories, number, positions |
-| `settings.jsonl` | Setting that players notice | Effective and vanilla value |
+| `building.jsonl` | Part of a base | Materials, and which part has to be there before |
+| `places.jsonl` (stage 3) | Named place in Livonia | Name, kind, position, number of loot buildings nearby by category and tier |
+| `buildings.jsonl` (stage 3) | Kind of building | Loot categories, number, positions |
+| `settings.jsonl` (stage 2) | Setting that players notice | Effective and vanilla value |
 
-Every record names the source files that it comes from. **Names** are a list with an origin each, because three kinds matter: what players see now (`Colt M4A1`), what DayZ calls it (`M4-A1`), and the class name (`M4A1`). Mods rename 550 of the 3,287 entries in the loot tables, so most guides that a player has read use other names than the game shows.
+Every record names the mod that it comes from. What belongs together, such as a weapon and its optics, isn't stored, but worked out by `pack` in both directions. **Names** are a list with an origin each, because three kinds matter: what players see now (`Colt M4A1`), what DayZ calls it (`M4-A1`), and the class name (`M4A1`). Mods rename 550 of the 3,287 entries in the loot tables, so most guides that a player has read use other names than the game shows.
 
 Livonia has 5,753 building positions and 60 named places. Each building is assigned to the nearest named place, with the distance. Positions are in the game's coordinates in meters.
 
@@ -189,7 +192,7 @@ So a full rebuild is automatic for facts, but not for articles: a program can fi
 
 **The change report** compares the new dataset with the previous one: items, recipes and places added, removed and changed, names changed, differences between vanilla and effective values, and the states of the articles. Since facts are text files in Git, the pull request of an update also shows every single change.
 
-**Invariants.** `verify` refuses a dataset if something is obviously wrong: if one of about 20 well-known facts is missing (the M4 has a muzzle slot, an apple has energy, Gliniska exists), if the number of records of any kind has dropped by more than a tenth, if an entry in a loot table has no configuration and isn't on the list of known cases (seven today), or if a registered recipe has no definition. `--accept` overrides the drop in numbers after someone has looked at it, such as when a large mod was removed.
+**Invariants.** `verify` refuses a dataset if something is obviously wrong: if one of about 20 well-known facts in `known.toml` is missing (the M4 has a muzzle slot, an apple has energy, Gliniska exists), if the number of records of any kind has dropped by more than a tenth, if an entry in a loot table has no configuration and isn't on the list of known cases (seven today), or if a registered recipe has no definition. `--accept` overrides the drop in numbers after someone has looked at it, such as when a large mod was removed.
 
 **When to run it.** By hand, after any change to the server's mods, loot or settings, and after an update of DayZ. `check` compares the server's version record and the hashes of the settings with the dataset's manifest, which reads only a few small files, so it can be run at any time. An automatic schedule is left out at first, because all of these changes are made by us with a command anyway.
 
@@ -234,7 +237,7 @@ Aliases that players use but no file contains ("NVGs", "mozzie", "tetra") are in
 
 It looks for `dayz.db` beside itself and opens it read-only for each call. Tools run in threads, possibly at the same time, and a connection per call avoids sharing. It also means that **a new dataset takes effect at once**, without restarting an agent, as long as the file is replaced atomically. The database has a format version, and the tools refuse a database that they don't understand, with a message that says what to do.
 
-Below the tools are functions that return dictionaries (`get_item`, `items_by`, `places_near`). The tools only turn their results into text. The planner will use these functions directly.
+Below the tools are functions that return data (`get_entry` and `top`, and in stage 3 `places_near`). The tools only turn their results into text. The planner will use these functions directly.
 
 ### Deployment
 
@@ -279,6 +282,7 @@ settings.toml          where the server and the data are. Not in Git
 ```text
 facts/                 generated, one file per kind, and the manifest
 aliases.toml           names that players use
+known.toml             well-known facts and accepted exceptions, for `verify`
 articles/              articles and notes.toml
 build/                 dayz.db. Not in Git
 snapshots/             Not in Git
@@ -288,7 +292,7 @@ Committing the generated facts gives a history of what changed on the server and
 
 In this repository, unit tests use small made-up files in the formats of the game, never real ones. The tests against the real data run in the CI of the private repository, which checks out this one.
 
-Python 3.13, standard library only, `ruff`, `unittest`. `CfgConvert` from DayZ Tools converts the few mod configurations that are stored as text, so `extract` runs on a Windows computer with DayZ Tools.
+Python 3.13, standard library only, `ruff`, `unittest`. Nothing needs Windows or DayZ Tools (N1).
 
 Snapshots contain the mods' own files and are never committed. The last three are kept locally.
 

@@ -9,12 +9,18 @@ Facts about DayZ as played on our server, for LLM agents to look up. **Start wit
 - The server is read only. Never read `profiles`, `storage_*` or secrets there, and don't work around files that can't be read (D4).
 - No player data in either repository.
 - Design documents are written engineer to engineer: precise, with defined terms.
-- Tests: `uv run python -m unittest discover tests`. Lint: `uv run ruff check .` and `uv run ruff format .`.
+- Tests: `uv run python -m unittest discover -s tests -t .`. Lint: `uv run ruff check .` and `uv run ruff format .`.
 
 ## Where things stand (2027-01-01)
 
-The plan is approved. Stage 1, facts and `lookup`, is being built.
+The plan is approved. Stage 1 (facts, `lookup`, `rank`, evaluation) is built and waits for the owner's review and test. The owner is writing questions of their own. They are the first ones that the tools weren't improved with, so run them before changing anything.
+
+Next is stage 2, the articles. `more_conditions` and `attachment_rules` in the facts mark what has to be described there.
 
 ## Traps
 
 The plan lists the extraction rules. Breaking one gives a wrong result that looks right, without any error message. Compare new kinds of facts with something you know from the game.
+
+- Before believing that an answer in the evaluation is wrong, look at the game's file. In the first run, four of the expected answers were wrong, and the tools right (N4).
+- `lookup` has to work for speech recognition. Try misspelled names after every change to `_find` and `_score`.
+- A change to the database's format needs a new `FORMAT` in `pack.py` and in `dayz_tools.py`.
