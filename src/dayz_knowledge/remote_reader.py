@@ -12,6 +12,7 @@ import json
 import struct
 import sys
 import tarfile
+import time
 from pathlib import Path
 
 WANTED = (".bin", ".cpp", ".c", ".csv", ".xml", ".json")
@@ -93,7 +94,7 @@ def read_archive(file):
 def main():
     root, config, versions = (Path(given) for given in sys.argv[1:4])
     package = tarfile.open(fileobj=sys.stdout.buffer, mode="w|gz")
-    report = {"skipped": [], "damaged": []}
+    report = {"skipped": [], "damaged": [], "read": time.strftime("%Y-%m-%d", time.gmtime())}
 
     def add(name, data):
         entry = tarfile.TarInfo(name)

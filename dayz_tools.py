@@ -40,7 +40,8 @@ class DataError(Exception):
 
 def lookup(name: str) -> str:
     """Look up one DayZ item, weapon, vehicle or base part: what it is, its values, where to find it, what fits on it
-    or what it fits on, how to craft it, and what it is used for. Values and loot are those of our own server.
+    or what it fits on, how to craft it, what it is used for, and how long it stays on the ground before it despawns.
+    Values and loot are those of our own server.
 
     Args:
         name: The name of one thing, such as "M4", "burlap sack" or "canned peaches". A misspelled name is fine.
@@ -53,9 +54,9 @@ def lookup(name: str) -> str:
         if len(found) > FEW:
             return f'"{name}" can be one of these. Look up the one that is meant: {"; ".join(found)}.'
         if len(found) > 1:
-            entries = "\n\n".join(_describe(_entry(database, each)) for each in found)
+            entries = "\n\n".join(describe(_entry(database, each)) for each in found)
             return f'"{name}" can be any of these {len(found)}.\n\n{entries}'
-        text = _describe(_entry(database, found[0]))
+        text = describe(_entry(database, found[0]))
         return f"{text}\n(Other entries with similar names: {'; '.join(others)})" if others else text
 
 
@@ -76,7 +77,12 @@ def rank(kind: Kind, by: Measure, lowest: bool = False, only_obtainable: bool = 
         return f"No items of the kind {kind} have a value for {by}."
     lines = [f"{'Lowest' if lowest else 'Highest'} {by.replace('_', ' ')}, {kind}:"]
     for number, row in enumerate(found, 1):
-        detail = f" ({row['detail']})" if row["detail"] else ""
+        remarks = [row["detail"]] if row["detail"] else []
+        if row["obtainable"] == 2:
+            remarks.append("not loot, perhaps caught, grown or made")
+        elif not row["obtainable"]:
+            remarks.append("not on our server")
+        detail = f" ({'; '.join(remarks)})" if remarks else ""
         lines.append(f"{number}. {row['name']}: {_measure(by, row['value'])}{detail}")
     return "\n".join(lines)
 
@@ -94,12 +100,18 @@ def get_entry(name: str) -> dict | None:
         return _entry(database, found[0]) if len(found) == 1 else None
 
 
+def all_entries() -> list[dict]:
+    """Everything that there is."""
+    with closing(_open()) as database:
+        return [json.loads(row["data"]) for row in database.execute("SELECT data FROM entries ORDER BY id")]
+
+
 def top(kind: str, by: str, lowest: bool = False, only_obtainable: bool = True, count: int = 10) -> list[dict]:
     """The items with the highest or lowest values."""
     with closing(_open()) as database:
         rows = database.execute(
             f"""
-            SELECT entries.name, value, detail FROM measures JOIN entries ON entries.id = entry
+            SELECT entries.name, value, detail, obtainable FROM measures JOIN entries ON entries.id = entry
             WHERE measure = ? AND (? = 'any' OR measures.kind = ?) AND (obtainable OR NOT ?)
             ORDER BY value {"ASC" if lowest else "DESC"}, entries.name LIMIT ?
             """,
@@ -171,7 +183,7 @@ def _find(database: sqlite3.Connection, query: str) -> tuple[list[str], list[str
         spellings.setdefault(together, set()).add(row["entry"])
         score = _score(wanted, joined, words, together)
         if score:
-            value = (score, row["obtainable"], int(row["kind"] in KIND_FIRST))
+            value = (score, int(row["obtainable"] > 0), int(row["kind"] in KIND_FIRST))
             best[row["entry"]] = max(best.get(row["entry"], (0.0, 0, 0)), value)
     if best:
         order = sorted(best, key=lambda name: (*(-part for part in best[name]), len(name), name))
@@ -221,7 +233,8 @@ def _score(wanted: list[str], joined: str, words: list[str], together: str) -> f
 # --- Writing an entry for an LLM
 
 
-def _describe(entry: dict) -> str:
+def describe(entry: dict) -> str:
+    """What `lookup` says about an entry."""
     lines = [_title(entry)]
     if entry.get("description"):
         lines.append(f"The game says: {entry['description']}")
@@ -297,13 +310,15 @@ def _facts(group: dict) -> str:
             f"stops {values['health']:.0%} of the health damage and {values['shock']:.0%} of the shock from {against}"
         )
     food = group.get("food", {})
+    if "prepare_first" in food:
+        parts.append("can't be eaten or drunk as it is")
     if "stages" in food:
         stages = [
             f"{stage} {_nutrition(values)}{' (can make you ill)' if 'disease' in values else ''}"
             for stage, values in food["stages"].items()
         ]
         parts.append(f"food value of the whole item: {'; '.join(stages)}")
-    elif food:
+    elif "energy_per_100" in food:
         parts.append(f"food value of the whole item: {_nutrition(food)}")
     if liquid := group.get("liquid"):
         found = f", found with {liquid['found_with']}: {_nutrition(liquid)}" if "found_with" in liquid else ""
@@ -421,12 +436,13 @@ def _recipe(recipe: dict) -> str:
             )
             sides.append(amount + names)
         elif ingredient["used_up"]:
-            sides.append(f"1 {names}" if not ingredient.get("any_item") else names)
+            needed = f" (with at least {_amount(least)} units left)" if (least or 0) > 1 else ""
+            sides.append((f"1 {names}" if not ingredient.get("any_item") else names) + needed)
         elif uses is None or least is None:
             sides.append(f"an amount of {names} that a setting of the mod determines")
         else:
             needed = f"at least {_amount(least)} " if least else ""
-            sides.append(f"{needed}{names} (not used up)")
+            sides.append(f"{needed}{names}{'' if recipe.get('amounts_in_code') else ' (not used up)'}")
     results = [
         (f"{_amount(result['amount'])} " if (result["amount"] or 0) > 1 else "") + _either(result["any_of"])
         for result in recipe["results"]
@@ -434,6 +450,8 @@ def _recipe(recipe: dict) -> str:
     text = f"{' + '.join(sides)} = {' and '.join(results) or 'a result that is not listed'}"
     if recipe.get("requirements"):
         text += f" ({'; '.join(recipe['requirements'])})"
+    if recipe.get("amounts_in_code"):
+        text += " (the game's code decides how much is used up or made, which isn't listed)"
     if recipe.get("more_conditions"):
         text += " (the game checks a further condition, which isn't listed)"
     return text + "."

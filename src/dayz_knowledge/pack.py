@@ -154,6 +154,34 @@ class _Links:
             for name in {name for ingredient in short["ingredients"] for name in ingredient["any_of"]}:
                 self.used_in[name].append(short)
 
+        self.obtainable = self._obtainable(items, recipes)
+
+    def _obtainable(self, items: dict[str, dict], recipes: list[dict]) -> dict[str, int]:
+        """1 for what can be obtained, and 2 for what perhaps can, because a script mentions it, such as all fish."""
+        found = {self.family_of[item["id"]]: 1 for item in items.values() if ways_to_get(item)}
+        makes = [self._recipe(recipe) for recipe in recipes]
+        for level in (1, 2):
+            if level == 2:
+                for item in items.values():
+                    if "mentioned_by" in item:
+                        found.setdefault(self.family_of[item["id"]], 2)
+            while True:
+                more = {
+                    name
+                    for recipe in makes
+                    if all(
+                        side.get("any_item") or any(name in found for name in side["any_of"])
+                        for side in recipe["ingredients"]
+                    )
+                    for result in recipe["results"]
+                    for name in result["any_of"]
+                    if name not in found
+                }
+                if not more:
+                    break
+                found.update(dict.fromkeys(more, level))
+        return found
+
     def fits(self, attachment: str, host: str) -> bool:
         """Whether a rule in the game's code allows what the slots suggest."""
         return attachment not in self.only_fits or host in self.only_fits[attachment]
@@ -168,7 +196,7 @@ class _Links:
         }
         if recipe.get("possible_results"):  # named by the code that makes it, so one of them is the result
             found["results"] = [{"any_of": self.families(recipe["possible_results"]), "amount": None}]
-        for key in ("requirements", "more_conditions"):
+        for key in ("requirements", "more_conditions", "amounts_in_code"):
             if key in recipe:
                 found[key] = recipe[key]
         return found
@@ -196,8 +224,7 @@ def _family(name: str, members: list[dict], links: _Links, aliases: list[str]) -
     entry["get"] = _ways(members, links)
     entry["made_by"] = links.made_by.get(name, [])
     entry["used_in"] = links.used_in.get(name, [])
-    made = any(not recipe["title"].lower().startswith(("dismantle", "repair")) for recipe in entry["made_by"])
-    entry["obtainable"] = int(made or any(ways_to_get(item) for item in members))
+    entry["obtainable"] = links.obtainable.get(name, 0)
     possible = [item for item in members if ways_to_get(item)] or members
     slots = {slot.lower() for item in possible for slot in item.get("slots", ())}
     if entry["kind"] not in ("weapon", "clothing", "backpack", "magazine", "ammunition"):
@@ -245,7 +272,7 @@ def _add_kits(entries: list[dict], family_of: dict[str, str], links: _Links) -> 
             if kit and kit != entry["name"]:
                 entry["kit"] = kit
                 entry["kit_made_by"] = links.made_by.get(kit, [])
-                entry["obtainable"] = 1
+                entry["obtainable"] = max(entry["obtainable"], links.obtainable.get(kit, 0))
 
 
 def _common_kind(members: list[dict]) -> str:
@@ -286,7 +313,9 @@ def _ways(members: list[dict], links: _Links) -> dict:
             }
     if any("loot" in item.get("vanilla", {}) for item in members):
         before = [
-            item["vanilla"]["loot"] if "loot" in item.get("vanilla", {}) else item.get("loot") for item in members
+            item["vanilla"]["loot"] if "loot" in item.get("vanilla", {}) else item.get("loot")
+            for item in members
+            if item["origin"] == "dayz"  # DayZ itself doesn't have those of mods
         ]
         found["vanilla_amount"] = sum(entry["amount"] for entry in before if entry)
     for way in ("events", "animals", "mentioned_by"):
@@ -342,7 +371,7 @@ def _measures(members: list[dict], entry: dict, links: _Links) -> dict[str, tupl
                 protection.get(against, {}).get("health"),
             )
         food = item.get("food", {})
-        stages = food.get("stages") or {"": food}
+        stages = {} if "prepare_first" in food else food.get("stages") or {"": food}
         for stage, values in stages.items():
             if stage not in ("burned", "rotten"):
                 detail = f"{stage}, can make you ill" if "disease" in values else stage

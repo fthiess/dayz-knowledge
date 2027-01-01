@@ -85,17 +85,23 @@ def _type(entry: ElementTree.Element, groups: dict[str, list[str]]) -> dict:
 
 def _presets(data: bytes) -> dict[str, list[str]]:
     return {
-        preset.get("name", "").lower(): [item.get("name", "") for item in preset.iter("item")]
+        preset.get("name", "").lower(): [item.get("name", "") for item in preset.iter("item") if _possible(item)]
         for preset in ElementTree.fromstring(data)
+        if _possible(preset)
     }
+
+
+def _possible(entry: ElementTree.Element) -> bool:
+    """Whether its chance is more than zero. Without one, it is certain."""
+    return float(entry.get("chance") or 1) > 0
 
 
 def _add_hosts(hosts: dict[str, set[str]], data: bytes, presets: dict[str, list[str]]) -> None:
     for entry in ElementTree.fromstring(data):
         for group in entry:
-            if group.tag not in ("attachments", "cargo"):
+            if group.tag not in ("attachments", "cargo") or not _possible(group):
                 continue
-            items = [item.get("name", "") for item in group.iter("item") if item.get("chance") != "0.00"]
+            items = [item.get("name", "") for item in group.iter("item") if _possible(item)]
             items += presets.get((group.get("preset") or "").lower(), [])
             for item in items:
                 hosts.setdefault(item.lower(), set()).add(entry.get("name", ""))

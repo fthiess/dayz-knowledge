@@ -5,11 +5,11 @@ import io
 import json
 import subprocess
 import tarfile
-from datetime import UTC, datetime
 from pathlib import Path
 
 READER = Path(__file__).with_name("remote_reader.py")
 KEPT = 3
+TIME_LIMIT = 600  # seconds. Reading takes ten, but somebody may have to approve the connection first
 
 
 class FetchError(Exception):
@@ -19,10 +19,18 @@ class FetchError(Exception):
 def fetch(host: str, folders: list[str], destination: Path, python: str = "python3") -> Path:
     """Read everything through SSH. `folders` are the game's, our configuration's and the version record's."""
     command = ["ssh", "-o", "BatchMode=yes", host, f"nice -n 19 {python} - {' '.join(folders)}"]
-    done = subprocess.run(command, input=READER.read_bytes(), capture_output=True)
+    return store(run(command, READER.read_bytes()), destination)
+
+
+def run(command: list[str], given: bytes = b"") -> bytes:
+    """Run SSH. What it says goes straight to the screen: Tailscale, for one, can ask for an approval there and wait."""
+    try:
+        done = subprocess.run(command, input=given, stdout=subprocess.PIPE, timeout=TIME_LIMIT)
+    except subprocess.TimeoutExpired as error:
+        raise FetchError(f"The server gave no answer within {TIME_LIMIT // 60} minutes.") from error
     if done.returncode:
-        raise FetchError(f"{host}: {done.stderr.decode(errors='replace').strip() or 'SSH failed'}")
-    return store(done.stdout, destination)
+        raise FetchError("Reading from the server failed. The reason is above.")
+    return done.stdout
 
 
 def store(data: bytes, destination: Path) -> Path:
@@ -75,13 +83,14 @@ def contents(files: dict[str, bytes]) -> str:
 def manifest(files: dict[str, bytes]) -> dict:
     """What the snapshot describes."""
     current = json.loads(files["versions/current.json"])
+    report = json.loads(files["report.json"])
     return {
         "contents": contents(files),
         "game_build": current["server_build"],
         "mods": [{key: mod[key] for key in ("folder", "id", "manifest")} for mod in current["mods"]],
-        "read": datetime.now(UTC).date().isoformat(),
+        "read": report["read"],
         "server_commit": json.loads(files["versions/launch.json"]).get("repo_commit"),
-        "skipped": json.loads(files["report.json"])["skipped"],
+        "skipped": report["skipped"],
     }
 
 

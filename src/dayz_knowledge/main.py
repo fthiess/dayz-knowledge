@@ -1,7 +1,6 @@
 """dayz-knowledge: builds the dataset about DayZ from the files of our server."""
 
 import argparse
-import subprocess
 import sys
 import tomllib
 from pathlib import Path
@@ -39,6 +38,9 @@ class Workplace:
             raise ValueError("There is no snapshot yet. Run `dayz-knowledge fetch`.")
         return chosen or files[-1]
 
+    def aliases(self) -> dict:
+        return read_toml(self.data / "aliases.toml").get("aliases", {})
+
     def fetch(self) -> Path:
         folders = [self.server[key] for key in ("game", "config", "versions")]
         return fetching.fetch(self.server["host"], folders, self.snapshots)
@@ -63,7 +65,7 @@ def do_extract(place: Workplace, args: argparse.Namespace) -> int:
     counts = ", ".join(f"{len(records):,} {kind}" for kind, records in facts.items())
     print(f"Facts: {counts}, from {file.name}")
     before, old = read_facts(place.facts), read_manifest(place.facts)
-    problems = verify(facts, before, unknown, read_toml(place.data / "known.toml"))
+    problems = verify(facts, before, unknown, read_toml(place.data / "known.toml"), place.aliases())
     for problem in problems:
         print(f"  wrong: {problem}", file=sys.stderr)
     if problems and not args.accept:
@@ -75,6 +77,9 @@ def do_extract(place: Workplace, args: argparse.Namespace) -> int:
     if old.get("contents") == manifest["contents"]:
         manifest["read"] = old["read"]  # so that nothing changes if nothing has changed
     write_facts(place.facts, facts, manifest)
+    if facts == before and place.report.exists():
+        print(f"Nothing has changed since the last time. {place.report} still says what changed then.")
+        return 0
     place.report.parent.mkdir(exist_ok=True)
     place.report.write_text(report(before, facts, old, manifest), encoding="utf-8", newline="\n")
     print(f"What has changed: {place.report}")
@@ -88,13 +93,18 @@ def do_pack(place: Workplace, args: argparse.Namespace) -> int:
     if args.dry_run:
         print(f"Would write {place.database}")
         return 0
-    aliases = read_toml(place.data / "aliases.toml").get("aliases", {})
-    pack(facts, read_toml(place.data / "known.toml"), aliases, read_manifest(place.facts), place.database)
+    pack(facts, read_toml(place.data / "known.toml"), place.aliases(), read_manifest(place.facts), place.database)
     print(f"Database: {place.database}, {place.database.stat().st_size / 1e6:.1f} MB")
     return 0
 
 
 def do_update(place: Workplace, args: argparse.Namespace) -> int:
+    if args.dry_run:
+        print(f"Would read from {place.server['host']}. Nothing is read in a dry run, so changes there aren't noticed.")
+        if not any(place.snapshots.glob("*.tar.gz")):
+            return 0
+        print("What follows is about the newest snapshot.")
+        return do_extract(place, args)
     return do_fetch(place, args) or do_extract(place, args) or do_pack(place, args)
 
 
@@ -109,10 +119,7 @@ def do_check(place: Workplace, args: argparse.Namespace) -> int:
         place.server["host"],
         f"cat {versions}/current.json; tail -n 1 {versions}/launches.jsonl",
     ]
-    done = subprocess.run(command, capture_output=True, stdin=subprocess.DEVNULL)
-    if done.returncode:
-        raise fetching.FetchError(done.stderr.decode(errors="replace").strip())
-    changes = fetching.compare_versions(manifest, done.stdout.decode())
+    changes = fetching.compare_versions(manifest, fetching.run(command).decode())
     for change in changes:
         print(change)
     print("Run `dayz-knowledge update`." if changes else "The dataset is up to date.")

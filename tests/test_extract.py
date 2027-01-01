@@ -50,6 +50,12 @@ class Facts(unittest.TestCase):
             (150, True, None),
         )
 
+    def test_what_has_to_be_prepared_first(self):
+        self.assertTrue(self.items["Fish"]["food"]["prepare_first"])
+        self.assertEqual(self.items["Tincture"]["food"], {"prepare_first": True})  # without any value
+        self.assertNotIn("prepare_first", self.items["Root"]["food"])
+        self.assertNotIn("prepare_first", self.items["Tin_Opened"]["food"])
+
     def test_weapon_and_ammunition(self):
         self.assertEqual(self.items["Gun"]["weapon"], {"ammunition": ["Ammo_9"], "rounds_per_minute": {"Auto": 600}})
         self.assertEqual(self.items["Ammo_9"]["ammunition"]["shock_damage"], 20)
@@ -92,6 +98,27 @@ class Facts(unittest.TestCase):
     def test_a_setting_switches_a_recipe_off(self):
         facts, _ = extract(server_files(settings='{"GadgetCost": 7, "Craft_Gadget": "false"}'))
         self.assertEqual(sorted(facts["recipes"]), ["MakePack"])
+
+    def test_amounts_that_code_decides(self):
+        recipes = RECIPES.replace(
+            "class Unused",
+            "class Code extends MakePack { override void Do() { ingredients[0].AddQuantity(-4); } }\nclass Unused",
+        ).replace("RegisterRecipe(new MakePack);", "RegisterRecipe(new MakePack); RegisterRecipe(new Code);")
+        found = extract(server_files(recipes=recipes))[0]["recipes"]
+        self.assertTrue(found["Code"]["amounts_in_code"])
+        self.assertNotIn("amounts_in_code", found["MakePack"])
+
+    def test_no_chance_to_appear(self):
+        files = server_files()
+        name = "mission/cfgspawnabletypes.xml"
+        for before, after in (
+            (b'<attachments chance="1">', b'<attachments chance="0.00">'),
+            (b'chance="1.00"', b'chance="0"'),
+        ):
+            with self.subTest(after):
+                changed = {**files, name: files[name].replace(before, after)}
+                self.assertNotEqual(changed[name], files[name])
+                self.assertNotIn("comes_with", extract(changed)[0]["items"]["Scope"])
 
     def test_building(self):
         part = self.building["Wall/low"]

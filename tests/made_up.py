@@ -26,6 +26,9 @@ class CfgVehicles {
         scope = 2; displayName = "Tin"; varQuantityMax = 400;
         class Nutrition { energy = 50; water = 25; };
     };
+    class Tincture: Inventory_Base { scope = 2; displayName = "Tincture"; class Nutrition { energy = 0; }; };
+    class Fish: Inventory_Base { scope = 2; displayName = "Fish"; varQuantityMax = 900;
+        class Nutrition { energy = 500; water = 200; }; };
     class Root: Inventory_Base {
         scope = 2; displayName = "Root"; varQuantityMax = 50;
         class Food { class FoodStages {
@@ -98,6 +101,10 @@ class Handle : Inventory_Base { override bool CanPutAsAttachment(EntityAI parent
     return false;
 } }
 class Scope : Inventory_Base { override bool CanPutAsAttachment(EntityAI parent) { return parent.IsRuined(); } }
+class Food : Inventory_Base { override void SetActions() { super.SetActions(); AddAction(ActionEatBig); } }
+class Root : Food {}
+class Tin_Opened : Food {}
+class Fish : Inventory_Base { override void SetActions() { AddAction(ActionTakeItem); } }
 class Tin : Inventory_Base { override void Open() { ReplaceEdibleWithNew("Tin_Opened"); } }
 class ActionFindBlade : ActionBase { void Do() { Spawn("Blade_Long"); } }
 """
@@ -173,7 +180,9 @@ def server_files(**changed: str) -> dict[str, bytes]:
             {"server_build": "1", "mods": [{"folder": "@names", "id": 1, "manifest": "m1"}]}
         ),
         "versions/launch.json": '{"repo_commit": "abc"}',
-        "report.json": json.dumps({"skipped": [], "damaged": [], "changed_meanwhile": False, "mods": ["@names"]}),
+        "report.json": json.dumps(
+            {"skipped": [], "damaged": [], "changed_meanwhile": False, "mods": ["@names"], "read": "2001-02-03"}
+        ),
     }
     return {name: content.encode() for name, content in files.items()}
 

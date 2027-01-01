@@ -109,7 +109,8 @@ Each of these was found by getting a wrong result, or by reading the files. Each
 7. **Food values are in one of two places:** in `Nutrition`, or per cooking stage in `FoodStages`, as an array whose order is defined in `FoodStage.c` (fullness, energy, water, nutritional index, toxicity, agents). **They are for 100 units, not for the item** (`PlayerStomach.c`). An open can with the value 150 and 400 g of content gives 600. Facts contain both.
 8. **A nominal amount of 0 does not mean that an item can't be found.** It can still come attached to or inside another item (`cfgspawnabletypes.xml`), or with an event such as a helicopter crash or a vehicle. 142 and 225 of the 1,357 such entries in DayZ's own table do.
 9. **Mods' settings decide about recipes.** They contain amounts, such as the planks for a RaG kit, and switches that turn recipes off. Scripts refer to them by name, so the extractor looks them up in the settings that we deploy.
-10. **A recipe can have several results, and each has its own amount.** All of them are made. Several colors of one result are alternatives.
+10. **A recipe can have several results, and each has its own amount.** All of them are made. Several colors of one result are alternatives. 26 active recipes change amounts in code (`Do`), and are marked.
+11. **A nutritional value doesn't mean that something can be eaten.** A whole fish or fox has one, but has to be cut up first. What can be eaten has an action for it in `SetActions`.
 
 ### Ways to obtain an item
 

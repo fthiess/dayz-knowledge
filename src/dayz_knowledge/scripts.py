@@ -114,6 +114,7 @@ _INGREDIENT = re.compile(r"\b(Insert|Remove)Ingredient(?:Ex)?\s*\(\s*(\d)\s*,\s*
 _RESULT = re.compile(r"\bAddResult\s*\(\s*([^;]+?)\s*\)\s*;")
 _LOCAL = re.compile(r"\b(?:int|float|bool|string)\s+(\w+)\s*=\s*([^;]+);")
 _SWITCH = re.compile(r"\.\s*(\w+)\s*\(\s*\)")
+_USES_UP = re.compile(r"\.\s*(AddQuantity|SetQuantity|Delete\w*|Server\w*AmmoCount)\s*\(|\bObjectDelete\s*\(")
 _REGISTER = re.compile(r'\bRegisterRecipe\s*\(\s*new\s+(\w+)|\bUnregisterRecipe\s*\(\s*"(\w+)"')
 
 
@@ -188,6 +189,7 @@ def recipe(scripts: Scripts, name: str) -> dict:
         "results": results,
         "switched_off": any(scripts.settings.get(switch.lower()) is False for switch in _SWITCH.findall(condition)),
         "condition": None if condition.replace(" ", "") in _TRIVIAL else condition,
+        "amounts_in_code": bool(_USES_UP.search(done)),
         "mentioned": sorted(set(re.findall(r'"(\w+)"', done))),
     }
 
@@ -224,6 +226,16 @@ def opened_items(scripts: Scripts) -> dict[str, str]:
         if match := re.search(r'ReplaceEdibleWithNew\s*\(\s*"(\w+)"', body):
             found[entry.name.lower()] = match[1]
     return found
+
+
+def can_be_eaten(scripts: Scripts, classes: list[str]) -> bool:
+    """Whether a player can eat or drink it as it is. A whole fish has a nutritional value, but must be cut up first.
+
+    `classes` are the item and what it inherits from. The first one that has a script decides.
+    """
+    name = next((name for name in classes if name in scripts.classes), "")
+    actions = scripts.expanded(name, "SetActions")
+    return bool(re.search(r"\bAddAction\s*\(\s*Action(Eat|Drink|Consume|TakeTablet)", actions))
 
 
 def attachment_rules(scripts: Scripts) -> tuple[dict[str, list[str]], set[str]]:

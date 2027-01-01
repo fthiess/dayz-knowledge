@@ -35,6 +35,13 @@ def main() -> int:
             failed += 1
             print(f"{question['ask']}\n  {name}({', '.join(arguments)}) doesn't have: {'; '.join(missing)}")
             print(f"  but: {result[:300]!r}")
+    for entry in dayz_tools.all_entries():  # an unusual one must not make the tool fail
+        try:
+            dayz_tools.describe(entry)
+        except Exception as error:
+            failed += 1
+            checked += 1
+            print(f"{entry['name']} can't be written out. {type(error).__name__}: {error}")
     print(f"{checked - failed} of {checked} are found. The longest result has {longest:,} letters.")
     return 1 if failed else 0
 

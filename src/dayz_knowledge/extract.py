@@ -10,7 +10,15 @@ from pathlib import PurePosixPath
 
 from .configs import SECTIONS, Config, View, ancestors, load_order, read_config
 from .loot import Loot, read_loot, starting_gear
-from .scripts import Scripts, active_recipes, attachment_rules, mentioned_items, opened_items, recipe
+from .scripts import (
+    Scripts,
+    active_recipes,
+    attachment_rules,
+    can_be_eaten,
+    mentioned_items,
+    opened_items,
+    recipe,
+)
 
 GAME = ("addons", "dta", "sakhal", "nasdara")
 STAGES = ("raw", "baked", "boiled", "dried", "burned", "rotten")
@@ -161,6 +169,8 @@ def items(sources: Sources) -> dict[str, dict]:
                 hosts = {host.lower() for host in only_on[above]}
                 record["only_fits"] = [other for other in names if hosts & set(ancestors(sources.config.item(other)))]
                 break
+        if record["kind"] == "food" and not can_be_eaten(sources.scripts, ancestors(view)):
+            record.setdefault("food", {})["prepare_first"] = True
         if key in special:
             record["attachment_rules"] = True
         found[name] = record
@@ -406,6 +416,8 @@ def recipes(sources: Sources, known: dict[str, dict]) -> dict[str, dict]:
             continue
         entry["title"] = sources.text(entry["title"]) or _words(name)
         entry["origin"] = _origin(sources, name)
+        if not entry["amounts_in_code"]:
+            del entry["amounts_in_code"]
         if condition := entry.pop("condition"):
             entry.update(_requirements(condition))
         for ingredient in entry["ingredients"]:

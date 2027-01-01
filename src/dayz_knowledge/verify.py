@@ -5,7 +5,7 @@ from .store import Facts
 LARGEST_LOSS = 0.1
 
 
-def verify(facts: Facts, before: Facts, unknown: list[str], known: dict) -> list[str]:
+def verify(facts: Facts, before: Facts, unknown: list[str], known: dict, aliases: dict | None = None) -> list[str]:
     """Everything that is wrong. `known` is known.toml of the data repository, and `unknown` comes from `extract`."""
     problems = []
     for kind, records in facts.items():
@@ -23,6 +23,9 @@ def verify(facts: Facts, before: Facts, unknown: list[str], known: dict) -> list
         if name.lower() not in tolerated:
             problems.append(f"{name} is in a loot table, but no configuration has it.")
     impossible = known.get("recipes_without_items", [])
+    for alias, target in (aliases or {}).items():
+        if target not in facts["items"]:
+            problems.append(f"aliases.toml: {alias} stands for {target}, which isn't an item.")
     for name, recipe in facts["recipes"].items():
         if name in impossible:
             continue
