@@ -390,6 +390,9 @@ def describe(entry: dict) -> str:
     for part in entry.get("parts", []):
         needed = ", ".join(f"{_amount(amount)} {name}" for name, amount in part["materials"].items()) or "nothing"
         lines.append(f"Building {part['name']} takes: {needed}.")
+    if repairs := entry.get("repairs"):
+        kinds = [f"{kind} ({len(names)} kinds), such as {_list(names[:4])}" for kind, names in repairs.items()]
+        lines.append(f"Repairs, if they aren't ruined: {'; '.join(kinds)}.")
     if kits := entry.get("repaired_with"):
         lines.append(f"Repaired with: {' or '.join(kits)}, unless it is ruined.")
     if lifetime := entry.get("get", {}).get("lifetime"):

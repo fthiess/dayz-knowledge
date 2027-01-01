@@ -178,6 +178,16 @@ class _Links:
                 self.used_in[name].append(short)
 
         self.obtainable = self._obtainable(items, recipes)
+        # What a kit repairs, by kind, with what can be obtained and is common first
+        repaired: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+        for item in items.values():
+            for kit in item.get("repaired_with", ()):
+                if self.obtainable.get(family_of[item["id"]]):
+                    repaired[family_of[kit]][item["kind"]].add(family_of[item["id"]])
+        self.kit_repairs = {
+            kit: {kind: self.ordered(names) for kind, names in sorted(kinds.items(), key=lambda each: -len(each[1]))}
+            for kit, kinds in repaired.items()
+        }
 
     def _obtainable(self, items: dict[str, dict], recipes: list[dict]) -> dict[str, int]:
         """1 for what can be obtained, and 2 for what perhaps can, because a script mentions it, such as all fish."""
@@ -299,6 +309,7 @@ def _family(name: str, members: list[dict], links: _Links, aliases: list[str]) -
     entry["adapters"] = adapters  # mounts that make other optics fit
     entry["used_by"] = links.ordered(links.used_by.get(name, ()))
     entry["repaired_with"] = links.repairs(possible)
+    entry["repairs"] = links.kit_repairs.get(name, {})
     entry["materials"] = links.materials(name)
     if any("attachment_rules" in item for item in members):
         entry["attachment_rules"] = True

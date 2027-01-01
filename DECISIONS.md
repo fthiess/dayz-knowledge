@@ -57,3 +57,20 @@ As an independent check, the list of differences from DayZ contains exactly the 
 That is better than D7 expected. Half of the answers took less than about 2 seconds, and nearly all needed one round of tools.
 
 The final figures flatter the tools, because the tools were improved with the same questions. In the first run, four expected answers were wrong themselves, and the tools right. Questions by real players are still to come. They are the better test.
+
+## N5: What the owner's questions showed (2027-01-01)
+
+Eleven questions, asked before the tools were improved with them. With Sonnet, seven were answered well, one wrongly, and three not at all. Haiku managed about three. So the results in N4 were too good, as expected there. Three of them need stage 2 and two stage 3. The others showed these gaps, which are closed:
+
+- What repairs what wasn't extracted. It is now given in both directions, because an LLM looks up the kit as often as the damaged thing.
+- "Mosin rifle" and "cooked beef" found nothing. General words are now left out if nothing fits, then misspelled words are corrected, and the answer says that nothing is called exactly that.
+- "Pants" only gave a list. It now also says what repairs them.
+- A recipe now leads to raw materials, if an ingredient isn't loot.
+
+Until there are articles, Haiku searches for one, finds none and gives up, even where `lookup` would have helped, such as for bleeding without a bandage.
+
+Order of the articles: illness and injuries first, then daily needs, our server, getting things, fighting.
+
+## N6: The Northmen wiki isn't used either (2027-01-01)
+
+The owner suggested it as a source. Its `robots.txt` excludes AI crawlers as well, so nothing but that file was read (D3).

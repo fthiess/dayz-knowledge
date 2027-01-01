@@ -65,6 +65,12 @@ class Tools(unittest.TestCase):
             dayz_tools.lookup("trousers"),
         )
 
+    def test_what_a_kit_repairs(self):
+        # Nobody can get the trousers in the made-up game, so they aren't listed
+        self.assertIn(
+            "Repairs, if they aren't ruined: item (1 kinds), such as Useful Thing.", dayz_tools.lookup("glue")
+        )
+
     def test_colors_are_one_entry(self):
         text = dayz_tools.lookup("packs")
         self.assertIn("Pack - backpack. Variants: Blue, Red.", text)
