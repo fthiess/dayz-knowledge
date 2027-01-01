@@ -537,6 +537,9 @@ ask = "I'm sick from food poisoning; how can I get well faster?"
 section = "owner"
 stage = 2
 ask = "I'm coughing and loosing blood after escaping a gas zone. What do I need to do to save myself?"
+expect = "Bandage every wound. Then use a {items/AntiChemInjector/name}, or wait, because the poison goes away by itself unless the exposure was long. Bandaging and the antidote are what matters. Recommending antibiotics, charcoal or another medicine as a cure is wrong."
+call = ["search", "coughing and losing blood after gas zone"]
+has = ["Bandage every wound", "{items/AntiChemInjector/name}"]
 [[question]]
 section = "owner"
 stage = 2

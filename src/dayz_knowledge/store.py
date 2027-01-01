@@ -17,8 +17,7 @@ def write_facts(folder: Path, facts: Facts, manifest: dict) -> None:
             for name in sorted(facts[kind], key=lambda name: (name.lower(), name))
         ]
         (folder / f"{kind}.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
-    text = json.dumps(manifest, indent=2, sort_keys=True)
-    (folder / "manifest.json").write_text(text + "\n", encoding="utf-8", newline="\n")
+    write_json(folder / "manifest.json", manifest)
 
 
 def read_facts(folder: Path) -> Facts:
@@ -32,8 +31,16 @@ def read_facts(folder: Path) -> Facts:
 
 
 def read_manifest(folder: Path) -> dict:
-    file = folder / "manifest.json"
+    return read_json(folder / "manifest.json")
+
+
+def read_json(file: Path) -> dict:
     return json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
+
+
+def write_json(file: Path, content: dict) -> None:
+    file.parent.mkdir(parents=True, exist_ok=True)
+    file.write_text(json.dumps(content, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
 
 
 def read_toml(file: Path) -> dict:

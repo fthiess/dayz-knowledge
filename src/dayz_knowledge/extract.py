@@ -559,12 +559,12 @@ def building(sources: Sources) -> dict[str, dict]:
 # --- Everything
 
 
-def extract(files: dict[str, bytes]) -> tuple[dict[str, dict[str, dict]], list[str]]:
+def extract(files: dict[str, bytes], sources: Sources | None = None) -> tuple[dict[str, dict[str, dict]], list[str]]:
     """All facts, by kind and identifier, with DayZ's own values where ours differ.
 
     Also names in loot tables that no configuration explains, for `verify`.
     """
-    sources, original = read_sources(files), read_sources(files, with_mods=False)
+    sources, original = sources or read_sources(files), read_sources(files, with_mods=False)
     found = items(sources)
     for name, before in items(original).items():
         if name not in found:

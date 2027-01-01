@@ -6,16 +6,17 @@ import tomllib
 from pathlib import Path
 
 from . import fetch as fetching
+from .articles import ArticleError, check, fill, read_articles
 from .configs import ConfigError
-from .extract import extract
+from .extract import extract, read_sources
 from .loot import LootError
 from .pack import pack
 from .report import report
 from .scripts import ScriptError
-from .store import read_facts, read_manifest, read_toml, write_facts
+from .store import read_facts, read_json, read_manifest, read_toml, write_facts, write_json
 from .verify import verify
 
-PROBLEMS = (fetching.FetchError, ConfigError, LootError, ScriptError, ValueError, KeyError, OSError)
+PROBLEMS = (ArticleError, fetching.FetchError, ConfigError, LootError, ScriptError, ValueError, KeyError, OSError)
 
 
 class Workplace:
@@ -30,6 +31,7 @@ class Workplace:
         if not self.data.is_dir():
             raise ValueError(f"{self.data} doesn't exist. Clone the data repository there.")
         self.facts, self.snapshots = self.data / "facts", self.data / "snapshots"
+        self.articles, self.states = self.data / "articles", self.facts / "articles.json"
         self.database, self.report = self.data / "build/dayz.db", self.data / "build/report.md"
 
     def snapshot(self, chosen: Path | None) -> Path:
@@ -61,7 +63,8 @@ def do_extract(place: Workplace, args: argparse.Namespace) -> int:
     file = place.snapshot(args.snapshot)
     files = fetching.unpack(file.read_bytes())
     fetching.check_report(files)
-    (facts, unknown), manifest = extract(files), fetching.manifest(files)
+    sources = read_sources(files)
+    (facts, unknown), manifest = extract(files, sources), fetching.manifest(files)
     counts = ", ".join(f"{len(records):,} {kind}" for kind, records in facts.items())
     print(f"Facts: {counts}, from {file.name}")
     before, old = read_facts(place.facts), read_manifest(place.facts)
@@ -71,9 +74,15 @@ def do_extract(place: Workplace, args: argparse.Namespace) -> int:
     if problems and not args.accept:
         print("Nothing was changed. --accept uses these facts anyway.", file=sys.stderr)
         return 1
+    articles = read_articles(place.articles)
+    for article in articles:
+        fill(article.body, facts)  # a fact that is missing stops here, before anything is written
+    states = check(articles, files, sources, read_json(place.states))
+    _tell_states(states)
     if args.dry_run:
-        print("Everything is in order. Nothing was written, because of --dry-run.")
+        print("Nothing was written, because of --dry-run.")
         return 0
+    write_json(place.states, states)
     if old.get("contents") == manifest["contents"]:
         manifest["read"] = old["read"]  # so that nothing changes if nothing has changed
     write_facts(place.facts, facts, manifest)
@@ -86,6 +95,18 @@ def do_extract(place: Workplace, args: argparse.Namespace) -> int:
     return 0
 
 
+def _tell_states(states: dict[str, dict]) -> None:
+    for name, state in states.items():
+        if "wrong" in state:
+            print(f"Article {name} is outdated. No longer true: {'; '.join(state['wrong'])}")
+        elif state["state"] != "current":
+            print(f"Article {name} has to be checked, because one of its sources has changed.")
+        if "modified_by_mods" in state:
+            print(
+                f"Article {name}: mods change {', '.join(state['modified_by_mods'])}. Does it take that into account?"
+            )
+
+
 def do_pack(place: Workplace, args: argparse.Namespace) -> int:
     facts = read_facts(place.facts)
     if not facts["items"]:
@@ -93,7 +114,15 @@ def do_pack(place: Workplace, args: argparse.Namespace) -> int:
     if args.dry_run:
         print(f"Would write {place.database}")
         return 0
-    pack(facts, read_toml(place.data / "known.toml"), place.aliases(), read_manifest(place.facts), place.database)
+    articles, states = read_articles(place.articles), read_json(place.states)
+    pack(
+        facts,
+        read_toml(place.data / "known.toml"),
+        place.aliases(),
+        read_manifest(place.facts),
+        place.database,
+        [(article, fill(article.body, facts), states.get(article.name, {})) for article in articles],
+    )
     print(f"Database: {place.database}, {place.database.stat().st_size / 1e6:.1f} MB")
     return 0
 

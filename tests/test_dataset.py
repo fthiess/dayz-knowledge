@@ -101,8 +101,10 @@ class Tools(unittest.TestCase):
         self.assertIn("Building Low Part takes: 1 Cord.", dayz_tools.lookup("wall"))
 
     def test_an_unknown_name(self):
-        self.assertEqual(dayz_tools.lookup("zzzzqqqq"), 'There is no entry for "zzzzqqqq".')
-        self.assertEqual(dayz_tools.lookup("?!"), 'There is no entry for "?!".')
+        self.assertEqual(
+            dayz_tools.lookup("zzzzqqqq"), 'There is no entry for "zzzzqqqq". For how something works, use search.'
+        )
+        self.assertEqual(dayz_tools.lookup("?!"), 'There is no entry for "?!". For how something works, use search.')
         self.assertIsNone(dayz_tools.get_entry("zzzzqqqq"))
 
     def test_rank(self):

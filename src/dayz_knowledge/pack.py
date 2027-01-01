@@ -9,12 +9,14 @@ import json
 import re
 import sqlite3
 from collections import defaultdict
+from collections.abc import Iterable
 from pathlib import Path
 
+from .articles import Article
 from .extract import ways_to_get
 from .store import Facts
 
-FORMAT = 1  # dayz_tools.py refuses a file with another number
+FORMAT = 2  # dayz_tools.py refuses a file with another number
 
 # Slots for carrying, cooking and storing things. They say nothing about what belongs together
 GENERAL_SLOT = re.compile(
@@ -29,8 +31,18 @@ SAME = (
 )  # fmt: skip
 
 
-def pack(facts: Facts, known: dict, aliases: dict, manifest: dict, file: Path) -> None:
-    """Write the database. It replaces the old one only when it is complete."""
+def pack(
+    facts: Facts,
+    known: dict,
+    aliases: dict,
+    manifest: dict,
+    file: Path,
+    articles: Iterable[tuple[Article, str, dict]] = (),
+) -> None:
+    """Write the database. It replaces the old one only when it is complete.
+
+    `articles` has each article with its text, in which the facts are filled in, and its state.
+    """
     entries = build_entries(facts, known, aliases)
     file.parent.mkdir(parents=True, exist_ok=True)
     new = file.with_suffix(".new")
@@ -44,6 +56,7 @@ def pack(facts: Facts, known: dict, aliases: dict, manifest: dict, file: Path) -
                 CREATE TABLE entries (id INTEGER PRIMARY KEY, name TEXT, kind TEXT, obtainable INTEGER, data TEXT);
                 CREATE TABLE names (name TEXT, entry INTEGER, source TEXT);
                 CREATE TABLE measures (kind TEXT, measure TEXT, entry INTEGER, value REAL, detail TEXT);
+                CREATE VIRTUAL TABLE articles USING fts5 (title, aliases, body, warning UNINDEXED, tokenize = 'porter');
                 CREATE INDEX by_measure ON measures (measure, kind, value);
                 """
             )
@@ -67,6 +80,14 @@ def pack(facts: Facts, known: dict, aliases: dict, manifest: dict, file: Path) -
                     "INSERT INTO measures VALUES (?, ?, ?, ?, ?)",
                     [(entry["kind"], measure, number, *value) for measure, value in measures.items()],
                 )
+            for article, body, state in articles:
+                wrong = (
+                    f"Since an update of the game, this may be wrong: {'; '.join(state['wrong'])}."
+                    if "wrong" in state
+                    else ""
+                )
+                row = (article.title, "; ".join(article.aliases), body, wrong)
+                database.execute("INSERT INTO articles VALUES (?, ?, ?, ?)", row)
     finally:
         database.close()
     new.replace(file)

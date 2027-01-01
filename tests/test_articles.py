@@ -1,0 +1,138 @@
+import os
+import tempfile
+import unittest
+from pathlib import Path
+
+import dayz_tools
+from dayz_knowledge.articles import ArticleError, check, fill, read_article
+from dayz_knowledge.extract import extract, read_sources
+from dayz_knowledge.pack import pack
+from tests.made_up import RECIPES, server_files
+
+TEXT = """+++
+title = "Packs and how to make them"
+aliases = ["rucksack"]
+
+[[claims]]
+says = "A pack takes three cords"
+file = "dta/scripts/recipes.c"
+text = "m_MinQuantityIngredient[0]   =   3;"
+
+[[claims]]
+says = "A tin holds 400"
+item = "Tin_Opened"
+key = ["varQuantityMax"]
+is = 400
++++
+Take {recipes/MakePack/ingredients/0/uses} of {items/Cord/name}. Tie them around a blade.
+"""
+
+
+def states(text: str = TEXT, before: dict | None = None, **changed: str) -> dict:
+    files = server_files(**changed)
+    return check([read_article("packs", text)], files, read_sources(files), before or {})["packs"]
+
+
+class States(unittest.TestCase):
+    def test_current(self):
+        found = states()
+        self.assertEqual(found["state"], "current")
+        self.assertEqual(states(before={"packs": found}), found)
+
+    def test_a_claim_that_no_longer_holds(self):
+        recipes = RECIPES.replace("m_MinQuantityIngredient[0] = 3;", "m_MinQuantityIngredient[0] = 4;")
+        found = states(recipes=recipes)
+        self.assertEqual((found["state"], found["wrong"]), ("outdated", ["A pack takes three cords"]))
+
+    def test_a_line_that_is_switched_off_does_not_count(self):
+        recipes = RECIPES.replace("m_MinQuantityIngredient[0] = 3;", "//m_MinQuantityIngredient[0] = 3;\n")
+        self.assertEqual(states(recipes=recipes)["state"], "outdated")
+
+    def test_a_value_in_the_configuration(self):
+        found = states(TEXT.replace("is = 400", "is = 500"))
+        self.assertEqual(found["wrong"], ["A tin holds 400"])
+        self.assertEqual(states(TEXT.replace("Tin_Opened", "Gone"))["state"], "outdated")
+
+    def test_a_changed_source_stays_to_be_checked_until_it_is_confirmed(self):
+        before = {"packs": states()}
+        changed = {"recipes": RECIPES + "\nclass More {}"}
+        found = states(before=before, **changed)
+        self.assertEqual(found["state"], "to be checked")
+        self.assertEqual(states(before={"packs": found}, **changed)["state"], "to be checked")
+        self.assertEqual(states(before={}, **changed)["state"], "current")
+
+    def test_a_new_source_in_the_article_is_no_change_of_the_game(self):
+        before = {"packs": states()}
+        more = TEXT.replace(
+            "+++\nTake", '[[claims]]\nsays = "x"\nfile = "config/loadout.json"\ntext = "sets"\n+++\nTake'
+        )
+        self.assertEqual(states(more, before)["state"], "current")
+
+    def test_mods_that_change_a_source(self):
+        # The mod changes the class that registers recipes, which is in the same file
+        self.assertEqual(states()["modified_by_mods"], ["PluginRecipesManagerBase"])
+
+
+class Reading(unittest.TestCase):
+    def test_mistakes_are_refused(self):
+        for text, message in (
+            ("no description", "start with"),
+            (TEXT.replace('title = "Packs and how to make them"', ""), "needs a title"),
+            (TEXT.replace('says = "A tin holds 400"', ""), "needs `says`"),
+            (TEXT.replace("is = 400", ""), "needs `says`"),
+            (TEXT.replace("is = 400", "is = = 4"), "packs"),
+        ):
+            with self.subTest(message), self.assertRaisesRegex(ArticleError, message):
+                read_article("packs", text)
+
+    def test_facts_are_filled_in(self):
+        facts, _ = extract(server_files())
+        self.assertTrue(fill(read_article("packs", TEXT).body, facts).startswith("Take 3 of Cord."))
+        with self.assertRaisesRegex(ArticleError, "no such record"):
+            fill("{items/Gone/name}", facts)
+        with self.assertRaisesRegex(ArticleError, "has no gone"):
+            fill("{items/Cord/gone}", facts)
+
+
+class Search(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.file = Path(folder.name) / "dayz.db"
+        before = os.environ.get("DAYZ_DB")
+        os.environ["DAYZ_DB"] = str(self.file)
+        self.addCleanup(lambda: os.environ.pop("DAYZ_DB") if before is None else os.environ.update(DAYZ_DB=before))
+
+    def pack(self, state: dict | None = None) -> None:
+        facts, _ = extract(server_files())
+        packs = read_article("packs", TEXT)
+        other = read_article("knots", TEXT.replace("Packs and how to make them", "Knots").replace("rucksack", "rope"))
+        pack(facts, {}, {}, {}, self.file, [(packs, packs.body, state or {}), (other, "A blade cuts a knot.", {})])
+
+    def test_the_best_article_first(self):
+        self.pack()
+        self.assertTrue(dayz_tools.search("how do I make a rucksack?").startswith("Packs and how to make them\nTake"))
+        self.assertTrue(dayz_tools.search("what is a knot?").startswith("Knots"))
+        self.assertIn("(Other articles: ", dayz_tools.search("knots for packs"))
+
+    def test_it_says_what_the_article_leaves_out(self):
+        self.pack()
+        text = dayz_tools.search("knots for horses")
+        self.assertTrue(text.startswith("This is only the closest article. It doesn't mention: horses.\nKnots"), text)
+
+    def test_one_word_in_the_text_is_not_enough(self):
+        self.pack()
+        self.assertEqual(
+            dayz_tools.search("where is my blade?"),
+            "There is no article about that. There are articles about: Knots; Packs and how to make them.",
+        )
+        self.assertIn("no article", dayz_tools.search("how is it?"))
+        self.assertIn("no article", dayz_tools.search('"; DROP TABLE articles'))
+
+    def test_a_warning_if_it_is_outdated(self):
+        self.pack({"state": "outdated", "wrong": ["A pack takes three cords"]})
+        self.assertIn("may be wrong: A pack takes three cords.", dayz_tools.search("rucksack"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -16,7 +16,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Literal
 
-FORMAT = 1
+FORMAT = 2
 MOST_NAMES = 12  # in one list
 MOST_RECIPES = 8
 FEW_USES = 5  # so many recipes that use something are written out
@@ -50,7 +50,7 @@ def lookup(name: str) -> str:
         found, others = _find(database, name)
         if not found:
             hint = f" Similar names: {'; '.join(others)}." if others else ""
-            return f'There is no entry for "{name}".{hint}'
+            return f'There is no entry for "{name}".{hint} For how something works, use search.'
         entries = [_entry(database, each) for each in found]
         start = (
             ""
@@ -95,7 +95,25 @@ def rank(kind: Kind, by: Measure, lowest: bool = False, only_obtainable: bool = 
     return "\n".join(lines)
 
 
-TOOLS: list[Callable] = [lookup, rank]
+def search(question: str) -> str:
+    """Find out how something in DayZ works: illness, injuries and how to treat them, dangers, and what to do about
+    them. Not for single items: use lookup for those.
+
+    Args:
+        question: What you want to know, in a few words, such as "cough after gas zone".
+    """
+    with closing(_open()) as database:
+        rows, missing = _search(database, question)
+        if not rows:
+            titles = [row["title"] for row in database.execute("SELECT title FROM articles ORDER BY title")]
+            return f"There is no article about that. There are articles about: {'; '.join(titles) or 'nothing yet'}."
+        first, *others = rows
+        gap = f"This is only the closest article. It doesn't mention: {', '.join(missing)}.\n" if missing else ""
+        text = f"{gap}{first['title']}\n{first['warning'] + chr(10) if first['warning'] else ''}{first['body']}"
+        return f"{text}\n(Other articles: {'; '.join(row['title'] for row in others[:3])})" if others else text
+
+
+TOOLS: list[Callable] = [lookup, rank, search]
 
 
 # --- For programs
@@ -150,6 +168,43 @@ def _open() -> sqlite3.Connection:
 
 def _entry(database: sqlite3.Connection, name: str) -> dict:
     return json.loads(database.execute("SELECT data FROM entries WHERE name = ?", (name,)).fetchone()[0])
+
+
+# --- Finding an article
+
+# Words that say nothing about the subject of a question
+EMPTY = set(
+    (
+        "a about after all am an and any are as at be been before but by can could day did do does don each for "
+        "from game get go got had has have help how i if in into is it its just keep kind long make many me much "
+        "my myself need no not now of off on one or out over self should so some somebody still that the them then "
+        "there they this to too until up us use was way we what when where which who why will with without won "
+        "would you your "
+    ).split()
+)
+
+
+def _search(database: sqlite3.Connection, question: str) -> tuple[list[sqlite3.Row], list[str]]:
+    """Articles about the question, the best first, and the words of the question that the best one doesn't have.
+
+    One word in the title or two in the text are enough.
+    """
+    words = [word for word in dict.fromkeys(re.findall(r"[a-z0-9]+", question.lower())) if word not in EMPTY]
+    if not words:
+        return [], []
+    found: dict[int, sqlite3.Row] = {}
+    hits: dict[int, int] = {}
+    words_in: dict[int, set[str]] = {}
+    for word in words:
+        for column, weight in (("{title aliases}", 2), ("body", 1)):
+            query = "SELECT rowid, title, body, warning FROM articles WHERE articles MATCH ?"
+            for row in database.execute(query, (f'{column} : "{word}"',)):
+                found[row["rowid"]] = row
+                words_in.setdefault(row["rowid"], set()).add(word)
+                hits[row["rowid"]] = hits.get(row["rowid"], 0) + weight
+    order = sorted((number for number in hits if hits[number] >= 2), key=lambda number: -hits[number])
+    missing = [word for word in words if word not in words_in[order[0]]] if order else []
+    return [found[number] for number in order], missing
 
 
 # --- Finding a name
