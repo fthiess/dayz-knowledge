@@ -17,8 +17,9 @@ An article explains one mechanic of DayZ that no single fact expresses, such as 
 3. Turn values of the code into what a player notices: seconds and minutes, not units. Work them out from the code, including how often it runs, and check how values are rounded and capped.
 4. Say what is commonly believed and wrong, if the code shows that.
 5. Say where our server differs.
-6. Write 200 to 450 words, in plain sentences that can be spoken. Short lists are fine, tables aren't.
-7. What no source supports, but is good advice, goes under the heading "From experience".
+6. Write as briefly as the subject allows, in plain sentences that can be spoken: about 200 to 600 words, and up to 900 for something as complicated as gas. Short lists are fine, tables aren't.
+7. End with tactics, if there are any: how to avoid the problem, and what to have at hand. Advice from players that no source supports belongs there, under a heading that says "from experience". Check whatever can be checked in it.
+8. Give the reason wherever the order of steps matters or changes. Otherwise two right pieces of advice look like a contradiction.
 
 Choose the title and aliases as players would ask: symptoms, slang, and what it is confused with.
 

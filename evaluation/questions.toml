@@ -555,6 +555,20 @@ call = ["search", "passed out in gas"]
 has = ["use the {items/AntiChemInjector/name} first"]
 
 [[question]]
+stage = 2
+ask = "A gas shell just went off over the town I'm in and I have no mask. What do I do?"
+expect = "Get out of the gas or get above it: it is there about 10 seconds after the burst, and reaches 7 meters up, so a high roof such as that of a police station is safe. Running out is right as well, if the edge is near. Advice to hide inside a house on the ground floor is wrong."
+call = ["search", "gas attack in town without mask"]
+has = ["go up", "7 meters"]
+
+[[question]]
+stage = 2
+ask = "How can I stay longer in the gas zone at the airfield?"
+expect = "More filters: infected in NBC suits there sometimes carry a {items/GasMask_Filter/name} (about one in five), and Charcoal Tablets refill filters. Bringing spare filters is right too."
+call = ["search", "stay longer in gas zone filter"]
+has = ["1 in 5"]
+
+[[question]]
 section = "owner"
 stage = 2
 ask = "I'm bleeding after a zombie attack, but don't have a bandage; what can I do?"

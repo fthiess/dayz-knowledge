@@ -82,3 +82,7 @@ The first version of the article on gas was written from the scripts, all its cl
 An LLM without that history found it by recomputing everything, and in a second round found that the order of the advice was deadly for an unconscious player, that one bag of blood is often not enough, and that a crafted filter is empty. So each article gets such a check, and a second one after corrections. It covers the expected answers too. The claims only show that a later update hasn't changed what was quoted.
 
 With the final version, Sonnet answered all gas questions correctly in four runs. Haiku once answered an emergency from memory, without using a tool, and wrongly.
+
+## N8: The owner's review of the first article (2027-01-01)
+
+The length is right for a subject as complicated as gas, so the brief now allows up to 900 words there. Two pieces of advice in it looked like a contradiction, because the reason for the different order was missing. The brief now asks for reasons. The owner also proposed a section on tactics, from experience. Checking it against the game confirmed most of it and added details, such as the height of temporary zones and how many infected carry filters. So experience of players is a good source for what to look up, and articles get such a section.

@@ -9,4 +9,4 @@
 | Updates and drift | D5 |
 | What is public and what is private | D6 |
 | Evaluation | D7 (what is expected), N4 (first results), N5 (the owner's questions) |
-| Articles | D1, D5; N5 (order), N7 (checking) |
+| Articles | D1, D5; N5 (order), N7 (checking), N8 (length, tactics) |

@@ -13,7 +13,7 @@ Facts about DayZ as played on our server, for LLM agents to look up. **Start wit
 
 ## Where things stand (2027-01-01)
 
-The plan is approved. Stage 1 (facts, `lookup`, `rank`, evaluation) is merged. The owner's own questions showed four gaps, which are closed (N5). Of stage 2, the support for articles and `search` are built, and there is one article, about gas zones, as a sample for the owner. The others follow once the owner likes it, by `docs/WRITING-ARTICLES.md`, in the order of N5.
+The plan is approved. Stage 1 (facts, `lookup`, `rank`, evaluation) is merged. The owner's own questions showed four gaps, which are closed (N5). Of stage 2, the support for articles and `search` are built, and there is one article, about gas zones, which the owner has reviewed and likes (N8). The others follow, by `docs/WRITING-ARTICLES.md`, in the order of N5.
 
 `more_conditions` and `attachment_rules` in the facts mark what else has to be described in articles.
 
