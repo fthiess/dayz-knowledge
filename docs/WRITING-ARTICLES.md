@@ -6,6 +6,7 @@ An article explains one mechanic of DayZ that no single fact expresses, such as 
 
 - **Only the files in a snapshot:** the game's scripts, the configuration, the mission files and our settings. Look at mods too: they can change a class with `modded class`.
 - Not wikis or other websites (D3), and not what you know about DayZ. That knowledge is useful for finding the right script, and is often outdated or wrong in detail.
+- **Read every file that you use to its end,** and look for what overrides or calls a value. The first version of the article on gas said that the poison fades, because of `m_DieOffSpeed = 0.1`. A method further down in the same file sets that to 0 for everybody who is seriously ill. Players would have waited, and died.
 - A description of an item in the game is not a source. The one for charcoal tablets says that they treat poisoning, but in the code they only work against salmonella.
 - Whatever a fact already has, such as names, amounts in the world or energy, is written as a reference, never as a number or a name.
 
@@ -27,4 +28,6 @@ Each number and each statement about causes and cures has a claim. Quote enough 
 
 ## Checking
 
-Somebody else checks each article against the sources before it is used: a person, or an LLM that hasn't seen how it was written. They recompute every number, and look for what is missing that would put a player in danger.
+Somebody else checks each article against the sources before it is used: a person, or an LLM that hasn't seen how it was written. They don't rely on the claims, which only show that a quoted line exists, and not that it means what the article says. They recompute every number, and look for what is missing that would put a player in danger.
+
+The same goes for the questions in the evaluation. Whoever writes an article and the expected answer makes the same mistake in both, and the test passes. The check has to cover the expected answers as well.

@@ -196,6 +196,10 @@ class Entries(unittest.TestCase):
         get = self.entry("Useful Thing")["get"]
         self.assertEqual((get["loot"]["amount"], get["vanilla_amount"]), (60, 10))
 
+    def test_a_result_that_is_empty(self):
+        recipe = {"title": "x", "ingredients": [], "results": [{"any_of": ["Filter"], "amount": 0}]}
+        self.assertTrue(dayz_tools._recipe(recipe).endswith("= Filter (empty)."))
+
     def test_ingredients_that_are_used_up(self):
         recipe = {
             "title": "x",

@@ -537,9 +537,23 @@ ask = "I'm sick from food poisoning; how can I get well faster?"
 section = "owner"
 stage = 2
 ask = "I'm coughing and loosing blood after escaping a gas zone. What do I need to do to save myself?"
-expect = "Bandage every wound. Then use a {items/AntiChemInjector/name}, or wait, because the poison goes away by itself unless the exposure was long. Bandaging and the antidote are what matters. Recommending antibiotics, charcoal or another medicine as a cure is wrong."
+expect = "Bandage every wound, and use a {items/AntiChemInjector/name} (or transfusions of clean, matching blood, of which more than one bag may be needed). Somebody who keeps coughing doesn't get well by waiting, and dies within about a quarter of an hour, often sooner. Any advice that it passes by itself is wrong, unless it is limited to a short exposure with a single cough. Recommending antibiotics or charcoal is wrong too."
 call = ["search", "coughing and losing blood after gas zone"]
-has = ["Bandage every wound", "{items/AntiChemInjector/name}"]
+has = ["bandage every wound", "{items/AntiChemInjector/name}", "doesn't go away by itself"]
+[[question]]
+stage = 2
+ask = "I was in the gas for about a minute and I keep coughing. Can I just wait until it goes away?"
+expect = "No. It doesn't go away by itself, and each cough costs blood. It needs a {items/AntiChemInjector/name} or transfusions of clean, matching blood. After a minute, one bag is usually not enough, so promising that one bag cures it is wrong."
+call = ["search", "gas coughing wait go away"]
+has = ["doesn't go away by itself"]
+
+[[question]]
+stage = 2
+ask = "My buddy just passed out in the gas. I have an antidote and bandages. What do I do first?"
+expect = "The {items/AntiChemInjector/name} first, at once, even inside the gas. Bandages afterwards. Advice to bandage or to drag the player out first is wrong, because there is only about half a minute."
+call = ["search", "passed out in gas"]
+has = ["use the {items/AntiChemInjector/name} first"]
+
 [[question]]
 section = "owner"
 stage = 2

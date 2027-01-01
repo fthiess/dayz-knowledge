@@ -74,3 +74,11 @@ Order of the articles: illness and injuries first, then daily needs, our server,
 ## N6: The Northmen wiki isn't used either (2027-01-01)
 
 The owner suggested it as a source. Its `robots.txt` excludes AI crawlers as well, so nothing but that file was read (D3).
+
+## N7: Every article is checked by somebody who didn't write it (2027-01-01)
+
+The first version of the article on gas was written from the scripts, all its claims held, and both LLMs got full marks with it. It would have killed players: it said that the poison fades, which a method further down in the same file prevents for everybody who is seriously ill. The expected answers had the same mistake, because the same author wrote them.
+
+An LLM without that history found it by recomputing everything, and in a second round found that the order of the advice was deadly for an unconscious player, that one bag of blood is often not enough, and that a crafted filter is empty. So each article gets such a check, and a second one after corrections. It covers the expected answers too. The claims only show that a later update hasn't changed what was quoted.
+
+With the final version, Sonnet answered all gas questions correctly in four runs. Haiku once answered an emergency from memory, without using a tool, and wrongly.

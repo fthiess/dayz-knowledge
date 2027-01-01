@@ -581,7 +581,9 @@ def _recipe(recipe: dict) -> str:
             needed = f"at least {_amount(least)} " if least else ""
             sides.append(f"{needed}{names}{'' if recipe.get('amounts_in_code') else ' (not used up)'}")
     results = [
-        (f"{_amount(result['amount'])} " if (result["amount"] or 0) > 1 else "") + _either(result["any_of"])
+        (f"{_amount(result['amount'])} " if (result["amount"] or 0) > 1 else "")
+        + _either(result["any_of"])
+        + (" (empty)" if result["amount"] == 0 else "")
         for result in recipe["results"]
     ]
     text = f"{' + '.join(sides)} = {' and '.join(results) or 'a result that is not listed'}"
