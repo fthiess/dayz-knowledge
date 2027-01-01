@@ -50,6 +50,11 @@ class Facts(unittest.TestCase):
             (150, True, None),
         )
 
+    def test_what_repairs_it(self):
+        self.assertEqual(self.items["Trousers_Long"]["repaired_with"], ["Needle", "Glue"])
+        self.assertEqual(self.items["Trousers_Work"]["repaired_with"], ["Glue"])
+        self.assertNotIn("repaired_with", self.items["Cord"])
+
     def test_what_has_to_be_prepared_first(self):
         self.assertTrue(self.items["Fish"]["food"]["prepare_first"])
         self.assertEqual(self.items["Tincture"]["food"], {"prepare_first": True})  # without any value

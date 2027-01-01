@@ -41,9 +41,29 @@ class Tools(unittest.TestCase):
         cls.addClassCleanup(lambda: os.environ.pop("DAYZ_DB") if before is None else os.environ.update(DAYZ_DB=before))
 
     def test_every_kind_of_name_leads_to_the_entry(self):
-        for name in ("Real Gun 1", "real gun one", "gun", "GUN!", "boomstick", "boomstik"):
+        for name in ("Real Gun 1", "real gun one", "gun", "GUN!", "boomstick"):
             with self.subTest(name):
                 self.assertTrue(dayz_tools.lookup(name).startswith("Real Gun 1 - weapon"), dayz_tools.lookup(name))
+
+    def test_names_that_are_not_quite_right(self):
+        for name, entry in (
+            ("boomstik", "Real Gun 1"),
+            ("boomstick rifle", "Real Gun 1"),  # a general word that no name has
+            ("cooked root", "Root"),
+            ("boomstik rifle", "Real Gun 1"),
+            ("scope for hunting", "Scope"),
+        ):
+            with self.subTest(name):
+                self.assertIn(f"{entry} - ", dayz_tools.lookup(name).split("\n")[0])
+        self.assertTrue(dayz_tools.lookup("scope for hunting").startswith("Nothing is called exactly"))
+        self.assertIn("There is no entry", dayz_tools.lookup("red rifle"))  # only general words
+
+    def test_repairs(self):
+        self.assertIn("Repaired with: Needle or Glue, unless it is ruined.", dayz_tools.lookup("long trousers"))
+        self.assertIn(
+            "What repairs them, unless they are ruined: most of them: Needle or Glue; Work Trousers: Glue.",
+            dayz_tools.lookup("trousers"),
+        )
 
     def test_colors_are_one_entry(self):
         text = dayz_tools.lookup("packs")
@@ -141,6 +161,26 @@ class Entries(unittest.TestCase):
         del self.facts["items"]["Thing"]["loot"]
         self.assertEqual(self.entry("Useful Thing")["obtainable"], 0)
         self.assertEqual(self.entry("Gadget")["obtainable"], 0)
+
+    def test_recipes_lead_to_raw_materials(self):
+        def recipe(title: str, needed: str, result: str) -> dict:
+            side = {"any_of": [needed], "at_least": 0, "uses": 1, "used_up": True}
+            return {
+                "id": title,
+                "title": title,
+                "ingredients": [side],
+                "results": [{"any_of": [result], "amount": None}],
+            }
+
+        self.facts["recipes"] = {
+            "a": recipe("make a", "Glue", "Scope"),
+            "b": recipe("make b", "Needle", "Glue"),
+            "c": recipe("make c", "Thing", "Needle"),  # which is loot, so it ends here
+            "d": recipe("make d", "Root", "Thing"),
+            "e": recipe("Break down", "Wall", "Glue"),
+        }
+        self.assertEqual([step["name"] for step in self.entry("Scope")["materials"]], ["Glue", "Needle"])
+        self.assertEqual([each["title"] for each in self.entry("Scope")["materials"][0]["recipes"]], ["make b"])
 
     def test_the_normal_amount_leaves_out_what_a_mod_adds(self):
         thing = self.facts["items"]["Thing"]

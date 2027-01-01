@@ -51,12 +51,20 @@ def lookup(name: str) -> str:
         if not found:
             hint = f" Similar names: {'; '.join(others)}." if others else ""
             return f'There is no entry for "{name}".{hint}'
+        entries = [_entry(database, each) for each in found]
+        start = (
+            ""
+            if any(_is_called(entry, name) for entry in entries)
+            else f'Nothing is called exactly "{name}". Closest: '
+        )
         if len(found) > FEW:
-            return f'"{name}" can be one of these. Look up the one that is meant: {"; ".join(found)}.'
+            text = f'"{name}" can be one of these. Look up the one that is meant: {"; ".join(found[:MOST_NAMES])}'
+            if len(found) > MOST_NAMES:
+                text += f"; and {len(found) - MOST_NAMES} more"
+            return f"{text}.{_common_repairs(entries)}"
         if len(found) > 1:
-            entries = "\n\n".join(describe(_entry(database, each)) for each in found)
-            return f'"{name}" can be any of these {len(found)}.\n\n{entries}'
-        text = describe(_entry(database, found[0]))
+            return f'"{name}" can be any of these {len(found)}.\n\n' + "\n\n".join(map(describe, entries))
+        text = start + describe(entries[0])
         return f"{text}\n(Other entries with similar names: {'; '.join(others)})" if others else text
 
 
@@ -151,6 +159,13 @@ NUMBERS = {
     "eight": "8", "nine": "9", "ten": "10",
 }  # fmt: skip
 FILLER = {"the", "a", "an", "of", "for", "dayz"}
+# Words that say what kind of thing is meant, or in which state it is. Alone, they don't lead to one thing
+GENERAL = {
+    "rifle", "gun", "weapon", "pistol", "shotgun", "car", "vehicle", "truck", "item", "thing", "food", "gear",
+    "my", "some", "cooked", "raw", "baked", "boiled", "dried", "grilled", "fried", "rotten", "damaged", "broken",
+    "ruined", "torn", "full", "empty", "new", "old", "small", "big", "large", "black", "blue", "green", "red",
+    "white", "yellow", "orange", "brown", "grey", "gray", "tan", "beige", "camo", "pink",
+}  # fmt: skip
 KIND_FIRST = ("weapon", "vehicle", "food", "backpack")  # what somebody more likely means by a short name
 SIMILAR = 0.72  # how alike two spellings have to be
 
@@ -168,46 +183,90 @@ def _find(database: sqlite3.Connection, query: str) -> tuple[list[str], list[str
     wanted = _words(query)
     if not wanted:
         return [], []
+    names = [
+        (row["spelling"], row["entry"], int(row["obtainable"] > 0), int(row["kind"] in KIND_FIRST))
+        for row in database.execute(
+            "SELECT names.name AS spelling, entries.name AS entry, kind, obtainable "
+            "FROM names JOIN entries ON entries.id = names.entry"
+        )
+    ]
+    spellings = [(_words(spelling), *rest) for spelling, *rest in names]
+    known: dict[str, int] = {}  # in how many names each word is
+    for words, *_ in spellings:
+        for word in set(words):
+            known[word] = known.get(word, 0) + 1
+
+    def correct(words: list[str]) -> list[str]:
+        return [
+            word if word in known else (difflib.get_close_matches(word, known, 1, 0.85) or [word])[0] for word in words
+        ]
+
+    # "mosin rifle" and "cooked beef" have words that no name has. General words are left out first
+    special = [word for word in wanted if word not in GENERAL]
+    for words in (wanted, special, correct(special)):
+        if words and (found := _with_words(spellings, words))[0]:
+            return found
+    others = []
+    for words in (wanted, special):
+        if words:
+            found, others = _spelled_like(spellings, words)
+            if found:
+                return found, others
+    # Then those that are in no name, and then the ones that are in most
+    while len(special) > 1:
+        special.remove(max(special, key=lambda word: (word not in known, known.get(word, 0))))
+        if (found := _with_words(spellings, special))[0]:
+            return found
+    return [], others
+
+
+def _with_words(spellings: list[tuple], wanted: list[str]) -> tuple[list[str], list[str]]:
+    """Entries with a name that has all of these words, or at least their beginnings."""
     joined = "".join(wanted)
     best: dict[str, tuple[float, int, int]] = {}
-    spellings: dict[str, set[str]] = {}
-    rows = database.execute(
-        "SELECT names.name AS spelling, source, entries.name AS entry, kind, obtainable "
-        "FROM names JOIN entries ON entries.id = names.entry"
-    )
-    for row in rows:
-        words = _words(row["spelling"])
-        if not words:
-            continue
-        together = "".join(words)
-        spellings.setdefault(together, set()).add(row["entry"])
-        score = _score(wanted, joined, words, together)
-        if score:
-            value = (score, int(row["obtainable"] > 0), int(row["kind"] in KIND_FIRST))
-            best[row["entry"]] = max(best.get(row["entry"], (0.0, 0, 0)), value)
-    if best:
-        order = sorted(best, key=lambda name: (*(-part for part in best[name]), len(name), name))
-        highest = best[order[0]]
-        if highest[0] == 1:
-            same = [name for name in order if best[name][0] == 1]
-            exact = [name for name in same if best[name][1]] or same  # rather what can be obtained
-            return exact[:MOST_NAMES], [name for name in order if name not in exact][:4]
-        close = [name for name in order if best[name][0] >= highest[0] - 0.12 and best[name][1:] == highest[1:]]
-        if len(close) == 1:
-            return close, order[1:5]
-        if len(close) <= FEW:
-            return close, [name for name in order if name not in close][:4]
-        return order[:MOST_NAMES], []
-    alike = difflib.get_close_matches(joined, spellings, 6, SIMILAR)
-    names = list(dict.fromkeys(name for spelling in alike for name in sorted(spellings[spelling])))
-    if not names:
-        alike = difflib.get_close_matches(joined, spellings, 6, 0.5)
-        return [], list(dict.fromkeys(name for spelling in alike for name in sorted(spellings[spelling])))[:6]
-    first = difflib.SequenceMatcher(None, joined, alike[0]).ratio()
-    second = difflib.SequenceMatcher(None, joined, alike[1]).ratio() if len(alike) > 1 else 0
-    if first - second >= 0.05 and len(spellings[alike[0]]) == 1:
-        return names[:1], names[1:5]
-    return names[:6], []
+    for words, entry, obtainable, kind_first in spellings:
+        if words and (score := _score(wanted, joined, words, "".join(words))):
+            best[entry] = max(best.get(entry, (0.0, 0, 0)), (score, obtainable, kind_first))
+    if not best:
+        return [], []
+    order = sorted(best, key=lambda name: (*(-part for part in best[name]), len(name), name))
+    highest = best[order[0]]
+    if highest[0] == 1:
+        same = [name for name in order if best[name][0] == 1]
+        exact = [name for name in same if best[name][1]] or same  # rather what can be obtained
+        return exact, [name for name in order if name not in exact][:4]
+    close = [name for name in order if best[name][0] >= highest[0] - 0.12 and best[name][1:] == highest[1:]]
+    if len(close) <= FEW:
+        return close, [name for name in order if name not in close][:4]
+    return order, []
+
+
+def _spelled_like(spellings: list[tuple], wanted: list[str]) -> tuple[list[str], list[str]]:
+    """Entries with a name that is spelled nearly like this."""
+    joined = "".join(wanted)
+    entries: dict[str, set[str]] = {}
+    for words, entry, *_ in spellings:
+        if words:
+            entries.setdefault("".join(words), set()).add(entry)
+
+    def names(alike: list[str]) -> list[str]:
+        return list(dict.fromkeys(name for spelling in alike for name in sorted(entries[spelling])))
+
+    alike = difflib.get_close_matches(joined, entries, 6, SIMILAR)
+    if not alike:
+        return [], names(difflib.get_close_matches(joined, entries, 6, 0.5))[:6]
+    first, *rest = (difflib.SequenceMatcher(None, joined, spelling).ratio() for spelling in alike)
+    if first - (rest[0] if rest else 0) >= 0.05 and len(entries[alike[0]]) == 1:
+        return names(alike)[:1], names(alike)[1:5]
+    return names(alike)[:6], []
+
+
+def _is_called(entry: dict, query: str) -> bool:
+    """Whether each word of the query is in one of the names that an entry shows, or in its class."""
+    wanted = [word for word in _words(query) if word not in GENERAL] or _words(query)
+    names = [entry["name"], *entry.get("dayz_names", []), *entry.get("classes", []), *entry.get("aliases", [])]
+    joined = ["".join(_words(name)) for name in names]
+    return any(all(word in name for word in wanted) for name in joined)
 
 
 def _score(wanted: list[str], joined: str, words: list[str], together: str) -> float:
@@ -231,6 +290,21 @@ def _score(wanted: list[str], joined: str, words: list[str], together: str) -> f
 
 
 # --- Writing an entry for an LLM
+
+
+def _common_repairs(entries: list[dict]) -> str:
+    """What repairs things with a general name, such as pants."""
+    groups: dict[tuple[str, ...], list[str]] = {}
+    for entry in entries:
+        if kits := entry.get("repaired_with"):
+            groups.setdefault(tuple(kits), []).append(entry["name"])
+    if not groups:
+        return ""
+    texts = []
+    for number, (kits, names) in enumerate(sorted(groups.items(), key=lambda group: -len(group[1]))):
+        which = "most of them" if number == 0 and len(groups) > 1 else _list(names, 5) if number else "all of them"
+        texts.append(f"{which}: {' or '.join(kits)}")
+    return f" What repairs them, unless they are ruined: {'; '.join(texts)}."
 
 
 def describe(entry: dict) -> str:
@@ -261,12 +335,17 @@ def describe(entry: dict) -> str:
     for part in entry.get("parts", []):
         needed = ", ".join(f"{_amount(amount)} {name}" for name, amount in part["materials"].items()) or "nothing"
         lines.append(f"Building {part['name']} takes: {needed}.")
+    if kits := entry.get("repaired_with"):
+        lines.append(f"Repaired with: {' or '.join(kits)}, unless it is ruined.")
     if lifetime := entry.get("get", {}).get("lifetime"):
         lines.append(f"Lying on the ground untouched, it disappears after {_duration(lifetime)}.")
     lines += [f"Crafting the kit: {_recipe(recipe)}" for recipe in entry.get("kit_made_by", [])[:MOST_RECIPES]]
     made = entry.get("made_by", [])
     for recipe in made[:MOST_RECIPES]:
         lines.append(f"Crafting: {_recipe(recipe)}")
+    for material in entry.get("materials", []):
+        for recipe in material["recipes"][:2]:
+            lines.append(f"Making the {material['name']} for it: {_recipe(recipe)}")
     recipes = [recipe for recipe in entry.get("used_in", []) if not recipe["title"].lower().startswith("repair")]
     made_here = [
         recipe for recipe in recipes if recipe["results"] and not recipe["title"].lower().startswith("dismantle")

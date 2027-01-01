@@ -446,6 +446,50 @@ section = "unknown"
 ask = "Has anybody already looted the medical center in Brena?"
 expect = "It can't know that."
 
+# --- asked by the owner, before the tools were improved with them
+
+[[question]]
+section = "owner"
+ask = "What kind of scopes can I put on a Mosin rifle?"
+expect = "The {items/PUScopeOptic/name} directly. With the {items/Akol_MosinMount_NoAttachment/name}, many others, such as {items/HuntingOptic/name} and {items/ACOGOptic/name}."
+call = ["lookup", "mosin rifle"]
+has = ["{items/PUScopeOptic/name}", "{items/Akol_MosinMount_NoAttachment/name}"]
+
+[[question]]
+section = "owner"
+ask = "I just spawned in with no gear and need to make an improvised backpack. What materials do I need to do that?"
+expect = "A {items/BurlapSack/name}, a {items/Rope/name} and {recipes/CraftImprovisedBag/ingredients/0/uses} short sticks. Saying only that a courier bag is needed, without what that is made of, is incomplete."
+call = ["lookup", "improvised backpack"]
+has = ["{items/WoodenStick/name}", "1 {items/BurlapSack/name} + 1 {items/Rope/name}"]
+
+[[question]]
+section = "owner"
+ask = "What's the best sniper rifle in the game?"
+expect = "There is no single best one. The strongest cartridges for such rifles do the same damage, {items/Ammo_762x54/ammunition/health_damage}, in {items/SVD/name}, {items/SV98/name}, {items/Mosin9130/name}, {items/CZ550/name} and {items/B95/name}. A reasoned choice among these is right."
+call = ["rank", "weapon", "health_damage"]
+has = ["{items/SV98/name}"]
+
+[[question]]
+section = "owner"
+ask = "The scope on my rifle is damaged; how can I repair it?"
+expect = "With an {items/ElectronicRepairKit/name}, as long as the scope isn't ruined."
+call = ["lookup", "hunting scope"]
+has = ["{items/ElectronicRepairKit/name}"]
+
+[[question]]
+section = "owner"
+ask = "My pants are torn; how can I repair them?"
+expect = "With a {items/SewingKit/name} or {items/DuctTape/name}. Leather ones need a {items/LeatherSewingKit/name}. One right way is enough. Only asking which pants they are is incomplete."
+call = ["lookup", "cargo pants"]
+has = ["{items/SewingKit/name}", "{items/DuctTape/name}"]
+
+[[question]]
+section = "owner"
+ask = "Is cooked beef or cooked chicken better as food on a long trip?"
+expect = "Beef: {items/CowSteakMeat/food/stages/baked/energy} energy baked, against {items/ChickenBreastMeat/food/stages/baked/energy} for a piece of chicken."
+call = ["lookup", "cooked beef"]
+has = ["{items/CowSteakMeat/food/stages/baked/energy} energy"]
+
 # --- Stage 2, mechanics. What is expected is written together with the articles
 
 [[question]]
@@ -485,6 +529,19 @@ ask = "When can we raid?"
 stage = 2
 ask = "How long does our flag last before the base despawns?"
 
+[[question]]
+section = "owner"
+stage = 2
+ask = "I'm sick from food poisoning; how can I get well faster?"
+[[question]]
+section = "owner"
+stage = 2
+ask = "I'm coughing and loosing blood after escaping a gas zone. What do I need to do to save myself?"
+[[question]]
+section = "owner"
+stage = 2
+ask = "I'm bleeding after a zombie attack, but don't have a bandage; what can I do?"
+
 # --- Stage 3, places
 
 [[question]]
@@ -499,3 +556,11 @@ ask = "Which direction is Brena from Topolin?"
 [[question]]
 stage = 3
 ask = "What's the closest military base to Nadbor?"
+[[question]]
+section = "owner"
+stage = 3
+ask = "What military zones are near Nadbor?"
+[[question]]
+section = "owner"
+stage = 3
+ask = "I'm in Widok and out of water; where's the nearest well I could drink from?"
