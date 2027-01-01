@@ -40,6 +40,7 @@ class ScriptClass:
     # What each definition adds: the first one, then one for each `modded class`, in load order
     layers: list[dict[str, str]] = field(default_factory=list)
     file: str = ""
+    modified_by: list[str] = field(default_factory=list)  # files of mods
 
 
 class Scripts:
@@ -58,6 +59,7 @@ class Scripts:
             known = self.classes.get(match[2].lower())
             if known and match[1]:
                 known.layers.append(methods)
+                known.modified_by.append(file)
             elif known:  # a mod that modifies it was read before, or the same file exists twice
                 known.parent, known.file = match[3] or "", file
                 known.layers.insert(0, methods)

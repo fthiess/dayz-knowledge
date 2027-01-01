@@ -139,6 +139,7 @@ def items(sources: Sources) -> dict[str, dict]:
     boxes = _boxes(sources, names)
     only_on, special = attachment_rules(sources.scripts)
     mentioned = mentioned_items(sources.scripts)
+    kits = _repair_kits(sources, names)
     found = {}
     for name in names:
         view = sources.config.item(name)
@@ -164,6 +165,9 @@ def items(sources: Sources) -> dict[str, dict]:
             record["starting_gear"] = True
         if not ways_to_get(record) and key in mentioned:
             record["mentioned_by"] = sorted(mentioned[key])
+        types = view.value("repairablewithkits")
+        if repaired := [kit for kind in (types if isinstance(types, list) else ()) for kit in kits.get(kind, ())]:
+            record["repaired_with"] = list(dict.fromkeys(repaired))
         for above in ancestors(view):
             if above in only_on:
                 hosts = {host.lower() for host in only_on[above]}
@@ -380,6 +384,15 @@ def _hosts(sources: Sources, name: str, obtainable: set[str]) -> dict:
     return {key: value for key, value in (("items", others), ("infected", len(infected))) if value}
 
 
+def _repair_kits(sources: Sources, names: Iterable[str]) -> dict[object, list[str]]:
+    """The items that repair others, by the type of repair. 0 stands for none."""
+    found: dict[object, list[str]] = {}
+    for name in names:
+        if kind := sources.config.item(name).value("repairkittype"):
+            found.setdefault(kind, []).append(name)
+    return found
+
+
 def _animals(sources: Sources) -> dict[str, set[str]]:
     """What skinning gives."""
     found: dict[str, set[str]] = {}
@@ -546,12 +559,12 @@ def building(sources: Sources) -> dict[str, dict]:
 # --- Everything
 
 
-def extract(files: dict[str, bytes]) -> tuple[dict[str, dict[str, dict]], list[str]]:
+def extract(files: dict[str, bytes], sources: Sources | None = None) -> tuple[dict[str, dict[str, dict]], list[str]]:
     """All facts, by kind and identifier, with DayZ's own values where ours differ.
 
     Also names in loot tables that no configuration explains, for `verify`.
     """
-    sources, original = read_sources(files), read_sources(files, with_mods=False)
+    sources, original = sources or read_sources(files), read_sources(files, with_mods=False)
     found = items(sources)
     for name, before in items(original).items():
         if name not in found:

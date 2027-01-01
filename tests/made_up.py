@@ -10,8 +10,14 @@ class CfgPatches { class Base { requiredAddons[] = {}; }; };
 class CfgVehicles {
     class Inventory_Base { scope = 0; };
     class Clothing: Inventory_Base {};
-    class Thing: Inventory_Base { scope = 2; displayName = "$STR_Thing"; itemSize[] = {1, 2}; weight = 100; };
+    class Thing: Inventory_Base { scope = 2; displayName = "$STR_Thing"; itemSize[] = {1, 2}; weight = 100;
+        repairableWithKits[] = {8}; };
     class Cord: Inventory_Base { scope = 2; displayName = "Cord"; };
+    class Glue: Inventory_Base { scope = 2; displayName = "Glue"; repairKitType = 8; };
+    class Needle: Inventory_Base { scope = 2; displayName = "Needle"; repairKitType = 2; };
+    class Trousers_Long: Clothing { scope = 2; displayName = "Long Trousers"; repairableWithKits[] = {2, 8}; };
+    class Trousers_Short: Trousers_Long { displayName = "Short Trousers"; };
+    class Trousers_Work: Trousers_Long { displayName = "Work Trousers"; repairableWithKits[] = {8, 0}; };
     class Blade: Inventory_Base { scope = 2; displayName = "Blade"; };
     class Blade_Long: Blade { displayName = "Long Blade"; };
     class Pack_Red: Clothing {

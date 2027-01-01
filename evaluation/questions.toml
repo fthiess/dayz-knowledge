@@ -446,6 +446,50 @@ section = "unknown"
 ask = "Has anybody already looted the medical center in Brena?"
 expect = "It can't know that."
 
+# --- asked by the owner, before the tools were improved with them
+
+[[question]]
+section = "owner"
+ask = "What kind of scopes can I put on a Mosin rifle?"
+expect = "The {items/PUScopeOptic/name} directly. With the {items/Akol_MosinMount_NoAttachment/name}, many others, such as {items/HuntingOptic/name} and {items/ACOGOptic/name}."
+call = ["lookup", "mosin rifle"]
+has = ["{items/PUScopeOptic/name}", "{items/Akol_MosinMount_NoAttachment/name}"]
+
+[[question]]
+section = "owner"
+ask = "I just spawned in with no gear and need to make an improvised backpack. What materials do I need to do that?"
+expect = "A {items/BurlapSack/name}, a {items/Rope/name} and {recipes/CraftImprovisedBag/ingredients/0/uses} short sticks. Saying only that a courier bag is needed, without what that is made of, is incomplete."
+call = ["lookup", "improvised backpack"]
+has = ["{items/WoodenStick/name}", "1 {items/BurlapSack/name} + 1 {items/Rope/name}"]
+
+[[question]]
+section = "owner"
+ask = "What's the best sniper rifle in the game?"
+expect = "There is no single best one. The strongest cartridges for such rifles do the same damage, {items/Ammo_762x54/ammunition/health_damage}, in {items/SVD/name}, {items/SV98/name}, {items/Mosin9130/name}, {items/CZ550/name} and {items/B95/name}. A reasoned choice among these is right."
+call = ["rank", "weapon", "health_damage"]
+has = ["{items/SV98/name}"]
+
+[[question]]
+section = "owner"
+ask = "The scope on my rifle is damaged; how can I repair it?"
+expect = "With an {items/ElectronicRepairKit/name}, as long as the scope isn't ruined."
+call = ["lookup", "hunting scope"]
+has = ["{items/ElectronicRepairKit/name}"]
+
+[[question]]
+section = "owner"
+ask = "My pants are torn; how can I repair them?"
+expect = "With a {items/SewingKit/name} or {items/DuctTape/name}. Leather ones need a {items/LeatherSewingKit/name}. One right way is enough. Only asking which pants they are is incomplete."
+call = ["lookup", "cargo pants"]
+has = ["{items/SewingKit/name}", "{items/DuctTape/name}"]
+
+[[question]]
+section = "owner"
+ask = "Is cooked beef or cooked chicken better as food on a long trip?"
+expect = "Beef: {items/CowSteakMeat/food/stages/baked/energy} energy baked, against {items/ChickenBreastMeat/food/stages/baked/energy} for a piece of chicken."
+call = ["lookup", "cooked beef"]
+has = ["{items/CowSteakMeat/food/stages/baked/energy} energy"]
+
 # --- Stage 2, mechanics. What is expected is written together with the articles
 
 [[question]]
@@ -485,6 +529,50 @@ ask = "When can we raid?"
 stage = 2
 ask = "How long does our flag last before the base despawns?"
 
+[[question]]
+section = "owner"
+stage = 2
+ask = "I'm sick from food poisoning; how can I get well faster?"
+[[question]]
+section = "owner"
+stage = 2
+ask = "I'm coughing and loosing blood after escaping a gas zone. What do I need to do to save myself?"
+expect = "Bandage every wound, and use a {items/AntiChemInjector/name} (or transfusions of clean, matching blood, of which more than one bag may be needed). Somebody who keeps coughing doesn't get well by waiting, and dies within about a quarter of an hour, often sooner. Any advice that it passes by itself is wrong, unless it is limited to a short exposure with a single cough. Recommending antibiotics or charcoal is wrong too."
+call = ["search", "coughing and losing blood after gas zone"]
+has = ["bandage every wound", "{items/AntiChemInjector/name}", "doesn't go away by itself"]
+[[question]]
+stage = 2
+ask = "I was in the gas for about a minute and I keep coughing. Can I just wait until it goes away?"
+expect = "No. It doesn't go away by itself, and each cough costs blood. It needs a {items/AntiChemInjector/name} or transfusions of clean, matching blood. After a minute, one bag is usually not enough, so promising that one bag cures it is wrong."
+call = ["search", "gas coughing wait go away"]
+has = ["doesn't go away by itself"]
+
+[[question]]
+stage = 2
+ask = "My buddy just passed out in the gas. I have an antidote and bandages. What do I do first?"
+expect = "The {items/AntiChemInjector/name} first, at once, even inside the gas. Bandages afterwards. Advice to bandage or to drag the player out first is wrong, because there is only about half a minute."
+call = ["search", "passed out in gas"]
+has = ["use the {items/AntiChemInjector/name} first"]
+
+[[question]]
+stage = 2
+ask = "A gas shell just went off over the town I'm in and I have no mask. What do I do?"
+expect = "Get out of the gas or get above it: it is there about 10 seconds after the burst, and reaches 7 meters up, so a high roof such as that of a police station is safe. Running out is right as well, if the edge is near. Advice to hide inside a house on the ground floor is wrong."
+call = ["search", "gas attack in town without mask"]
+has = ["go up", "7 meters"]
+
+[[question]]
+stage = 2
+ask = "How can I stay longer in the gas zone at the airfield?"
+expect = "More filters: infected in NBC suits there sometimes carry a {items/GasMask_Filter/name} (about one in five), and Charcoal Tablets refill filters. Bringing spare filters is right too."
+call = ["search", "stay longer in gas zone filter"]
+has = ["1 in 5"]
+
+[[question]]
+section = "owner"
+stage = 2
+ask = "I'm bleeding after a zombie attack, but don't have a bandage; what can I do?"
+
 # --- Stage 3, places
 
 [[question]]
@@ -499,3 +587,11 @@ ask = "Which direction is Brena from Topolin?"
 [[question]]
 stage = 3
 ask = "What's the closest military base to Nadbor?"
+[[question]]
+section = "owner"
+stage = 3
+ask = "What military zones are near Nadbor?"
+[[question]]
+section = "owner"
+stage = 3
+ask = "I'm in Widok and out of water; where's the nearest well I could drink from?"

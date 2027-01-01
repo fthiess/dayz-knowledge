@@ -57,3 +57,32 @@ As an independent check, the list of differences from DayZ contains exactly the 
 That is better than D7 expected. Half of the answers took less than about 2 seconds, and nearly all needed one round of tools.
 
 The final figures flatter the tools, because the tools were improved with the same questions. In the first run, four expected answers were wrong themselves, and the tools right. Questions by real players are still to come. They are the better test.
+
+## N5: What the owner's questions showed (2027-01-01)
+
+Eleven questions, asked before the tools were improved with them. With Sonnet, seven were answered well, one wrongly, and three not at all. Haiku managed about three. So the results in N4 were too good, as expected there. Three of them need stage 2 and two stage 3. The others showed these gaps, which are closed:
+
+- What repairs what wasn't extracted. It is now given in both directions, because an LLM looks up the kit as often as the damaged thing.
+- "Mosin rifle" and "cooked beef" found nothing. General words are now left out if nothing fits, then misspelled words are corrected, and the answer says that nothing is called exactly that.
+- "Pants" only gave a list. It now also says what repairs them.
+- A recipe now leads to raw materials, if an ingredient isn't loot.
+
+Until there are articles, Haiku searches for one, finds none and gives up, even where `lookup` would have helped, such as for bleeding without a bandage.
+
+Order of the articles: illness and injuries first, then daily needs, our server, getting things, fighting.
+
+## N6: The Northmen wiki isn't used either (2027-01-01)
+
+The owner suggested it as a source. Its `robots.txt` excludes AI crawlers as well, so nothing but that file was read (D3).
+
+## N7: Every article is checked by somebody who didn't write it (2027-01-01)
+
+The first version of the article on gas was written from the scripts, all its claims held, and both LLMs got full marks with it. It would have killed players: it said that the poison fades, which a method further down in the same file prevents for everybody who is seriously ill. The expected answers had the same mistake, because the same author wrote them.
+
+An LLM without that history found it by recomputing everything, and in a second round found that the order of the advice was deadly for an unconscious player, that one bag of blood is often not enough, and that a crafted filter is empty. So each article gets such a check, and a second one after corrections. It covers the expected answers too. The claims only show that a later update hasn't changed what was quoted.
+
+With the final version, Sonnet answered all gas questions correctly in four runs. Haiku once answered an emergency from memory, without using a tool, and wrongly.
+
+## N8: The owner's review of the first article (2027-01-01)
+
+The length is right for a subject as complicated as gas, so the brief now allows up to 900 words there. Two pieces of advice in it looked like a contradiction, because the reason for the different order was missing. The brief now asks for reasons. The owner also proposed a section on tactics, from experience. Checking it against the game confirmed most of it and added details, such as the height of temporary zones and how many infected carry filters. So experience of players is a good source for what to look up, and articles get such a section.

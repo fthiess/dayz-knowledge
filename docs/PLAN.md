@@ -151,22 +151,22 @@ Some facts are only in code: the conditions of recipes, the exceptions for attac
 
 Articles cover mechanics. The list is settled at the start of stage 2. We expect 25 to 40, such as: each disease; bleeding, shock and blood; blood types and transfusion; medicine; immune system; hunger, thirst and stomach; temperature and wetness; cooking and preserving; water; fishing, hunting and farming; item condition and repair; damage and armor; stamina; vehicles; base building; flags and raiding here; storage and how long things last; explosives and traps; contaminated areas; the infected; loot tiers and events; day, night and weather here; our mods; server rules.
 
-An article is a Markdown file with front matter:
+An article is a Markdown file that starts with TOML, which Python can read by itself:
 
 ```markdown
----
-title: Cholera
-aliases: [dirty water sickness]
-sources: [scripts/4_World/.../Cholera.c, scripts/4_World/.../CholeraAgent.c]
-claims:
-  - says: Vomiting costs 450 water
-    file: scripts/4_World/.../Cholera.c
-    text: WATER_DRAIN_FROM_VOMIT = 450
----
++++
+title = "Cholera"
+aliases = ["dirty water sickness"]
+
+[[claims]]
+says = "Vomiting costs 450 water"
+file = "dta/scripts/.../Cholera.c"
+text = "WATER_DRAIN_FROM_VOMIT = 450"
++++
 In short: ...
 ```
 
-Every number, and every statement of cause and cure, has a claim. `text` has to occur literally in the named source, ignoring white space. That is a crude check, but it needs no parser, and it fails when a stated value changes. It doesn't notice when the value stays and the code around it starts to use it differently. The state "to be checked" below is for that. Values that are already facts are not repeated in articles. They are written as references (`{item:TetracyclineAntibiotics}`, `{setting:...}`) that `pack` fills in, so tuning can't make an article wrong.
+Every number, and every statement of cause and cure, has a claim. `text` has to occur literally in the named source, ignoring white space and comments. A claim can also name a value in the configuration of an item (`item`, `key`, `is`). That is a crude check, but it needs no parser, and it fails when a stated value changes. It doesn't notice when the value stays and the code around it starts to use it differently. The state "to be checked" below is for that. Values that are already facts are not repeated in articles. They are written as references (`{items/Rope/name}`) that `pack` fills in, so tuning can't make an article wrong.
 
 Advice from general knowledge is allowed where it helps, but only under the heading "From experience", which tells the agent that no source supports it.
 
@@ -187,7 +187,7 @@ Advice from general knowledge is allowed where it helps, but only under the head
 So a full rebuild is automatic for facts, but not for articles: a program can find out that an article is outdated, but correcting it needs an LLM and a review. Articles are in one of three states:
 
 - **Current:** all claims hold and no source has changed.
-- **To be checked:** all claims hold, but a source has changed. It is used as it is, and the report names it until somebody has confirmed it.
+- **To be checked:** all claims hold, but a source has changed. It is used as it is, and each update names it until somebody has confirmed it by deleting its entry in `facts/articles.json`. An update also names articles whose sources are changed by a mod.
 - **Outdated:** a claim no longer holds. `pack` still includes the article, with a sentence in front that says which statement may be wrong since the update. An agent that knows less but admits it is better than one that is silent or wrong.
 
 **The change report** compares the new dataset with the previous one: items, recipes and places added, removed and changed, names changed, differences between vanilla and effective values, and the states of the articles. Since facts are text files in Git, the pull request of an update also shows every single change.
@@ -210,7 +210,7 @@ Every round of tool use adds about a second to a spoken answer, so each tool is 
 
 **`lookup(name)`** returns everything relevant about one item or place: names, what it is, values, ways to obtain it, what attaches to it and what it attaches to, recipes that make it and recipes that use it. Lists are shortened sensibly ("12 optics, including ..."), and say so.
 
-**`search(question)`** returns the best article in full, and the titles of the next three.
+**`search(question)`** returns the best article in full, and the titles of the next three. It says which words of the question the article doesn't have, so that an article about gas isn't taken for one about food poisoning.
 
 **`rank(kind, by, only)`** returns the top ten of a kind by a value, such as food by energy or backpacks by capacity, optionally only what can be obtained here. Kinds and values are enumerations, so the LLM can't ask for something that doesn't exist.
 

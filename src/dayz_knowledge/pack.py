@@ -9,12 +9,14 @@ import json
 import re
 import sqlite3
 from collections import defaultdict
+from collections.abc import Iterable
 from pathlib import Path
 
+from .articles import Article
 from .extract import ways_to_get
 from .store import Facts
 
-FORMAT = 1  # dayz_tools.py refuses a file with another number
+FORMAT = 2  # dayz_tools.py refuses a file with another number
 
 # Slots for carrying, cooking and storing things. They say nothing about what belongs together
 GENERAL_SLOT = re.compile(
@@ -29,8 +31,18 @@ SAME = (
 )  # fmt: skip
 
 
-def pack(facts: Facts, known: dict, aliases: dict, manifest: dict, file: Path) -> None:
-    """Write the database. It replaces the old one only when it is complete."""
+def pack(
+    facts: Facts,
+    known: dict,
+    aliases: dict,
+    manifest: dict,
+    file: Path,
+    articles: Iterable[tuple[Article, str, dict]] = (),
+) -> None:
+    """Write the database. It replaces the old one only when it is complete.
+
+    `articles` has each article with its text, in which the facts are filled in, and its state.
+    """
     entries = build_entries(facts, known, aliases)
     file.parent.mkdir(parents=True, exist_ok=True)
     new = file.with_suffix(".new")
@@ -44,6 +56,7 @@ def pack(facts: Facts, known: dict, aliases: dict, manifest: dict, file: Path) -
                 CREATE TABLE entries (id INTEGER PRIMARY KEY, name TEXT, kind TEXT, obtainable INTEGER, data TEXT);
                 CREATE TABLE names (name TEXT, entry INTEGER, source TEXT);
                 CREATE TABLE measures (kind TEXT, measure TEXT, entry INTEGER, value REAL, detail TEXT);
+                CREATE VIRTUAL TABLE articles USING fts5 (title, aliases, body, warning UNINDEXED, tokenize = 'porter');
                 CREATE INDEX by_measure ON measures (measure, kind, value);
                 """
             )
@@ -67,6 +80,14 @@ def pack(facts: Facts, known: dict, aliases: dict, manifest: dict, file: Path) -
                     "INSERT INTO measures VALUES (?, ?, ?, ?, ?)",
                     [(entry["kind"], measure, number, *value) for measure, value in measures.items()],
                 )
+            for article, body, state in articles:
+                wrong = (
+                    f"Since an update of the game, this may be wrong: {'; '.join(state['wrong'])}."
+                    if "wrong" in state
+                    else ""
+                )
+                row = (article.title, "; ".join(article.aliases), body, wrong)
+                database.execute("INSERT INTO articles VALUES (?, ?, ?, ?)", row)
     finally:
         database.close()
     new.replace(file)
@@ -123,6 +144,8 @@ class _Links:
                 if not GENERAL_SLOT.match(slot):
                     hosts[slot.lower()].add(family_of[item["id"]])
         self.by_slot, self.hosts = by_slot, hosts
+        # What an action gives, such as sticks from a bush. That is easier than any recipe for it
+        self.by_hand = {family_of[item["id"]] for item in items.values() if "mentioned_by" in item}
         self.only_fits: dict[str, set[str]] = defaultdict(set)
         for item in items.values():
             if "only_fits" in item:
@@ -155,6 +178,16 @@ class _Links:
                 self.used_in[name].append(short)
 
         self.obtainable = self._obtainable(items, recipes)
+        # What a kit repairs, by kind, with what can be obtained and is common first
+        repaired: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+        for item in items.values():
+            for kit in item.get("repaired_with", ()):
+                if self.obtainable.get(family_of[item["id"]]):
+                    repaired[family_of[kit]][item["kind"]].add(family_of[item["id"]])
+        self.kit_repairs = {
+            kit: {kind: self.ordered(names) for kind, names in sorted(kinds.items(), key=lambda each: -len(each[1]))}
+            for kit, kinds in repaired.items()
+        }
 
     def _obtainable(self, items: dict[str, dict], recipes: list[dict]) -> dict[str, int]:
         """1 for what can be obtained, and 2 for what perhaps can, because a script mentions it, such as all fish."""
@@ -180,6 +213,35 @@ class _Links:
                 if not more:
                     break
                 found.update(dict.fromkeys(more, level))
+        return found
+
+    def repairs(self, members: list[dict]) -> list[str]:
+        """The kits that repair all of these, in the order that the game gives."""
+        kits = [list(dict.fromkeys(self.family_of[kit] for kit in item.get("repaired_with", ()))) for item in members]
+        return [kit for kit in kits[0] if all(kit in others for others in kits)] if kits else []
+
+    def materials(self, name: str) -> list[dict]:
+        """How to make the ingredients that aren't loot, step by step, so that one answer leads to raw materials."""
+        found, seen, todo = [], {name}, [name]
+        while todo:
+            for recipe in self.made_by.get(todo.pop(0), ()):
+                if recipe["title"].lower().startswith(("dismantle", "break down")):
+                    continue
+                for side in recipe["ingredients"]:
+                    wanted = side["any_of"][0] if len(side["any_of"]) == 1 else None
+                    if wanted is None or wanted in seen or self.amount[wanted] or wanted in self.by_hand:
+                        continue
+                    seen.add(wanted)
+                    # What is got by breaking something else down is no way to make it
+                    ways = [
+                        other
+                        for other in self.made_by.get(wanted, ())
+                        if [wanted] in [result["any_of"] for result in other["results"]]
+                        and not other["title"].lower().startswith(("dismantle", "break down"))
+                    ]
+                    if ways:
+                        found.append({"name": wanted, "recipes": ways})
+                        todo.append(wanted)
         return found
 
     def fits(self, attachment: str, host: str) -> bool:
@@ -218,6 +280,7 @@ def _family(name: str, members: list[dict], links: _Links, aliases: list[str]) -
     before = sorted({base_name(item["vanilla"]["name"]) for item in members if "name" in item.get("vanilla", {})})
     entry["dayz_names"] = [other for other in before if other and other != name]
     entry["classes"] = [item["id"] for item in members]
+    entry["aliases"] = aliases
     entry["origin"] = sorted({item["origin"] for item in members})
     entry["description"] = next((item["description"] for item in members if item["description"]), "")
     entry["facts"] = _grouped(members)
@@ -245,6 +308,9 @@ def _family(name: str, members: list[dict], links: _Links, aliases: list[str]) -
     entry["accepts"] = accepted
     entry["adapters"] = adapters  # mounts that make other optics fit
     entry["used_by"] = links.ordered(links.used_by.get(name, ()))
+    entry["repaired_with"] = links.repairs(possible)
+    entry["repairs"] = links.kit_repairs.get(name, {})
+    entry["materials"] = links.materials(name)
     if any("attachment_rules" in item for item in members):
         entry["attachment_rules"] = True
     for group in entry["facts"]:
