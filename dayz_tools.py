@@ -7,6 +7,7 @@ each call, so a new one takes effect at once.
 
 import difflib
 import json
+import math
 import os
 import re
 import sqlite3
@@ -64,7 +65,7 @@ def lookup(name: str) -> str:
             return f"{text}.{_common_repairs(entries)}"
         if len(found) > 1:
             return f'"{name}" can be any of these {len(found)}.\n\n' + "\n\n".join(map(describe, entries))
-        text = start + describe(entries[0])
+        text = start + describe(entries[0]) + _explained(database, found[0])
         return f"{text}\n(Other entries with similar names: {'; '.join(others)})" if others else text
 
 
@@ -187,24 +188,40 @@ EMPTY = set(
 def _search(database: sqlite3.Connection, question: str) -> tuple[list[sqlite3.Row], list[str]]:
     """Articles about the question, the best first, and the words of the question that the best one doesn't have.
 
-    One word in the title or two in the text are enough.
+    One word in the title or two in the text are enough. The fewer articles have a word, the more it counts: after
+    gas, somebody unconscious needs the article about gas, although others say more about being unconscious.
     """
     words = [word for word in dict.fromkeys(re.findall(r"[a-z0-9]+", question.lower())) if word not in EMPTY]
     if not words:
         return [], []
     found: dict[int, sqlite3.Row] = {}
     hits: dict[int, int] = {}
+    count = database.execute("SELECT count(*) FROM articles").fetchone()[0]
+    scores: dict[int, float] = {}
     words_in: dict[int, set[str]] = {}
     for word in words:
         for column, weight in (("{title aliases}", 2), ("body", 1)):
             query = "SELECT rowid, title, body, warning FROM articles WHERE articles MATCH ?"
-            for row in database.execute(query, (f'{column} : "{word}"',)):
+            rows = database.execute(query, (f'{column} : "{word}"',)).fetchall()
+            for row in rows:
                 found[row["rowid"]] = row
                 words_in.setdefault(row["rowid"], set()).add(word)
                 hits[row["rowid"]] = hits.get(row["rowid"], 0) + weight
-    order = sorted((number for number in hits if hits[number] >= 2), key=lambda number: -hits[number])
+                scores[row["rowid"]] = scores.get(row["rowid"], 0) + weight * math.log((count + 1) / len(rows))
+    order = sorted((number for number in hits if hits[number] >= 2), key=lambda number: -scores[number])
     missing = [word for word in words if word not in words_in[order[0]]] if order else []
     return [found[number] for number in order], missing
+
+
+def _explained(database: sqlite3.Connection, name: str) -> str:
+    """Which articles say what the thing is good for. An entry only has its values."""
+    word = re.compile(rf"(?<!\w){re.escape(name)}(?!\w)")
+    found = []
+    for row in database.execute("SELECT title, body FROM articles"):
+        if times := len(word.findall(row["body"])):
+            found.append((f"**{name}:**" not in row["body"], -times, row["title"]))  # one that defines it comes first
+    titles = "; ".join(title for *_, title in sorted(found)[:3])
+    return f"\nWhat it does and when to use it is in these articles, for search: {titles}." if titles else ""
 
 
 # --- Finding a name

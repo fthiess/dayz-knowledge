@@ -134,7 +134,7 @@ def grade(client: anthropic.Anthropic, question: dict, text: str) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("data", type=Path, help="the folder of the data repository, after `dayz-knowledge pack`")
-    parser.add_argument("--models", nargs="+", choices=MODELS, default=list(MODELS))
+    parser.add_argument("--models", nargs="+", choices=MODELS, default=["sonnet"], help="default: sonnet")
     parser.add_argument("--tools", choices=["with", "without", "both"], default="both")
     parser.add_argument("--stage", type=int, default=1)
     parser.add_argument("--only", help="only questions with this text or of this section")
