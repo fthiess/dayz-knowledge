@@ -1,0 +1,19 @@
+# Addresses on this computer
+/settings.toml
+# Data from DayZ and mods never belongs here, even by accident
+*.pbo
+*.jsonl
+*.db
+/snapshots/
+/build/
+/facts/
+/articles/
+# What LLMs answered
+/evaluation/results/
+# Secrets
+*.env
+*.token*
+# Python
+.venv*/
+__pycache__/
+.ruff_cache/
