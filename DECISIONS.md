@@ -115,3 +115,27 @@ The search counted only how many words matched, so a question about passing out 
 The owner found nothing wrong in the twelve articles, and added about 25 remarks. Those about the game were checked against its files. Most were confirmed, and every unknown can causes food poisoning, not only most. New were that ruined shoes make the feet bleed, and that getting out of a car above 8 km/h causes a wound. Two don't hold on our server: at 8 km/h or less, getting out is harmless, and human bodies give no fat. The code does infect human fat, and the first correction said so, until a check showed that no body has any. So a claim can hold for code that never runs. Three lessons are now in the brief: say whether pills are taken together or one after the other, say "nothing helps" instead of a list of what doesn't, and use the name that players use (Kuru).
 
 `search` returns one article per question, which is about 500 to 1,650 tokens. In a prototype, the opening and the three best sections of an article came to half of that, and left out what the question needed in 4 of 47 cases.
+
+## D9: The map comes before the other articles (2027-01-01, owner's call)
+
+The owner asked whether agents know where the tiers and the kinds of loot areas are. They didn't: an entry said "military places, tier 2 and 3", but not where those are. So stage 3 is built before the next group of articles. Hunting (N9) follows, and can now say where animals live.
+
+## N12: How the map is read (2027-01-01)
+
+**Source of the tiers.** The plan had missed it: `areaflags.map`, a binary file without documentation. It holds 32 bits for loot areas and 4 for tiers per cell of about 3 m, in the order of `cfglimitsdefinition.xml`, row by row from the south-west. The order was confirmed by comparing it with buildings: nearly all fire stations, prisons and town buildings stand where their own kind is painted, and with north and south exchanged, hardly any do. `verify` checks a few of them, so a new format can't be read wrongly without notice.
+
+**One tool instead of several.** The plan had `find_near(place, what)`, and named places in `lookup`. `where(what, near)` covers both, so an LLM has one choice fewer to make. It also takes items, so that "where near here do I find this?" needs one call instead of two. For an item, a building has to have the right area, tier and kind of item. Many buildings in a base never hold weapons.
+
+**Groups.** Buildings up to 150 m apart are one result. Single wrecks and sheds count as loot areas too, so what has little room for items is only mentioned if it is closer.
+
+**Gas.** In the first version, the nearest medical loot for one town was in permanent gas, and nothing said so. Every result is now compared with the permanent zones.
+
+**Names.** Place names are compared by sound, with a limit at which none of about 20 names from other maps or other words was taken for a place here. Below it, the tool asks back. In `what`, an item comes before a place that only sounds similar.
+
+**Wells.** Only objects whose script class is a well give water. The terrain file also has old roofed wells without any class, which are decoration. A search of the terrain itself found no working pump that the positions lack.
+
+**What the review found.** Somebody who hadn't written it recomputed some 260 lists and all distances between places from the raw files. The map was read rightly, and the geometry was right. Wrong was what surrounds it: no gas warning on the way to a named place, half of the gas zones left out because they overlap, words for gas that never matched, "military base" taken for a belt, an item's own tiers ignored if the question had one, and lists sorted by the nearest building but showing the distance to the middle. Each has a test now.
+
+**Not known:** whether variants without any loot area appear everywhere or nowhere. `where` leaves them out.
+
+The questions about the map are in the data repository, because their answers are positions from the game (D6).

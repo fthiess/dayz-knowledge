@@ -112,6 +112,8 @@ class Root : Food {}
 class Tin_Opened : Food {}
 class Fish : Inventory_Base { override void SetActions() { AddAction(ActionTakeItem); } }
 class Tin : Inventory_Base { override void Open() { ReplaceEdibleWithNew("Tin_Opened"); } }
+class Well {}
+class Land_Pump extends Well {}
 class ActionFindBlade : ActionBase { void Do() { Spawn("Blade_Long"); } }
 """
 MOD_RECIPES = """
@@ -143,6 +145,38 @@ TYPES = """<types>
 OURS = """<types><type name="Thing"><nominal>30</nominal><lifetime>3600</lifetime><min>5</min><flags deloot="0"/>
   <usage name="Town"/><value name="Tier1"/></type></types>"""
 
+# The map has sides of 4 km. The west half is tier 1, the east half tier 2. The south-east quarter is painted as
+# military, and the whole north as Town
+WORLD = """
+class CfgWorlds { class Enoch { class Names {
+    class North { name = "N\u00f3rthby"; position[] = {1000, 3000}; type = "Village"; };
+    class South { name = "Southam"; position[] = {3000, 1000}; type = "City"; };
+}; }; };
+"""
+LIMITS = """<lists><usageflags><usage name="Military"/><usage name="Town"/><usage name="Village"/></usageflags>
+<valueflags><value name="Tier1"/><value name="Tier2"/></valueflags></lists>"""
+PROTOTYPES = """<prototype><defaults><default name="group" lootmax="6"/></defaults>
+<group name="Land_Mil_Fort1" lootmax="20"><usage name="Military"/>
+<container><category name="weapons"/></container></group>
+<group name="Land_Hut_1"><usage name="Town"/><container><category name="tools"/></container></group>
+<group name="Land_Pump" lootmax="1"><container><category name="tools"/></container></group></prototype>"""
+BUILDINGS = (
+    ("Land_Mil_Fort1", 3200, 600), ("Land_Mil_Fort1", 3300, 600), ("Land_Hut_1", 3250, 620), ("Land_Hut_1", 1000, 3100),
+    ("Land_Hut_1", 1050, 3100), ("Land_Hut_1", 3500, 3500), ("Land_Hut_1", 3550, 3500), ("Land_Pump", 1000, 2000),
+    ("Land_Unknown", 5, 5),
+)  # fmt: skip
+
+
+def area_map() -> bytes:
+    side = 40  # cells of 100 meters
+    zones, tiers = b"", []
+    for row in range(side):
+        for column in range(side):
+            zones += struct.pack("<I", 2 if row >= side // 2 else 1 if column >= side // 2 else 0)
+            tiers.append(1 if column < side // 2 else 2)
+    pairs = bytes(first | second << 4 for first, second in zip(tiers[::2], tiers[1::2], strict=True))
+    return struct.pack("<5i", side, side, 4000, 4000, 32) + zones + struct.pack("<i", 4) + pairs
+
 
 def server_files(**changed: str) -> dict[str, bytes]:
     """All files of a snapshot. `changed` replaces some of those above."""
@@ -163,9 +197,30 @@ def server_files(**changed: str) -> dict[str, bytes]:
         "<events><event name='InfectedTest'><nominal>3</nominal><active>1</active>"
         "<children><child type='ZmbM_Test'/></children></event>"
         "<event name='Off'><nominal>3</nominal><active>0</active>"
-        "<children><child type='Root'/></children></event></events>"
+        "<children><child type='Root'/></children></event>"
+        "<event name='VehicleTest'><nominal>2</nominal><min>1</min><max>3</max><active>1</active></event>"
+        "<event name='VehicleOff'><nominal>2</nominal><active>0</active></event>"
+        "<event name='AnimalDeer'><nominal>1</nominal><active>1</active>"
+        "<children><child type='Animal_Elk'/></children></event></events>"
     )
+    environment = (
+        '<env><territories><file path="env/elk.xml"/>'
+        '<territory name="Deer"><file usable="elk"/></territory></territories></env>'
+    )
+    positions = "".join(f'<group name="{name}" pos="{x} 5.5 {z}"/>' for name, x, z in BUILDINGS)
     files = {
+        "addons/world/config.cpp": WORLD,
+        "mission/areaflags.map": area_map(),
+        "mission/cfglimitsdefinition.xml": LIMITS,
+        "mission/mapgroupproto.xml": PROTOTYPES,
+        "mission/mapgrouppos.xml": f"<map>{positions}</map>",
+        "mission/cfgenvironment.xml": environment,
+        "mission/env/elk.xml": '<t><zone name="Graze" x="2000" z="1000" r="200"/></t>',
+        "mission/cfgeffectarea.json": json.dumps(
+            {"Areas": [{"AreaName": "Fort", "Data": {"Pos": [3250, 0, 600], "Radius": 100}}]}
+        ),
+        "mission/cfgeventspawns.xml": '<e><event name="VehicleTest"><pos x="1100" z="3000"/><pos x="3000" z="3000"/>'
+        '</event><event name="VehicleOff"><pos x="1" z="1"/></event></e>',
         "addons/base/config.cpp": given["config"],
         "addons/a_guns/config.cpp": given["weapons"],  # read first, although it needs the other
         "addons/base/stringtable.csv": TEXTS,
@@ -190,7 +245,7 @@ def server_files(**changed: str) -> dict[str, bytes]:
             {"skipped": [], "damaged": [], "changed_meanwhile": False, "mods": ["@names"], "read": "2001-02-03"}
         ),
     }
-    return {name: content.encode() for name, content in files.items()}
+    return {name: content if isinstance(content, bytes) else content.encode() for name, content in files.items()}
 
 
 def as_snapshot(files: dict[str, bytes]) -> bytes:

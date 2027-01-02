@@ -369,7 +369,8 @@ class Files(WithFolder):
             with self.subTest(message), self.assertRaisesRegex(fetch.FetchError, message):
                 fetch.store(as_snapshot({**files, name: content.encode()}), self.folder)
         with self.assertRaisesRegex(fetch.FetchError, "incomplete"):
-            fetch.store(as_snapshot(files)[:-50], self.folder)
+            data = as_snapshot(files)
+            fetch.store(data[: len(data) // 2], self.folder)
         del files["report.json"]
         with self.assertRaisesRegex(fetch.FetchError, "broke off"):
             fetch.store(as_snapshot(files), self.folder)

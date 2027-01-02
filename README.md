@@ -18,7 +18,7 @@ If a check fails, nothing is changed. After looking at the reasons, `--accept` u
 
 ## For agents
 
-`dayz_tools.py` is a single file without dependencies. Its list `TOOLS` has three functions, with descriptions for an LLM: `lookup` tells everything about one thing, `rank` compares, and `search` finds an article about how something works. It needs `dayz.db` in the same folder, or its path in the environment variable `DAYZ_DB`. A new database takes effect at once. Programs can use `get_entry` and `top` for data instead of text.
+`dayz_tools.py` is a single file without dependencies. Its list `TOOLS` has four functions, with descriptions for an LLM: `lookup` tells everything about one thing, `rank` compares, `search` finds an article about how something works, and `where` finds places on the map, with distance and direction. It needs `dayz.db` in the same folder, or its path in the environment variable `DAYZ_DB`. A new database takes effect at once. Programs can use `get_entry`, `top` and `places_near` for data instead of text.
 
 Tell the agent to use the tools instead of its memory, and to say when they don't have an answer. `evaluation/answer_test.py` has a wording that works.
 

@@ -11,12 +11,15 @@ from .configs import ConfigError
 from .extract import extract, read_sources
 from .loot import LootError
 from .pack import pack
+from .places import MapError
 from .report import report
 from .scripts import ScriptError
 from .store import read_facts, read_json, read_manifest, read_toml, write_facts, write_json
 from .verify import verify
 
-PROBLEMS = (ArticleError, fetching.FetchError, ConfigError, LootError, ScriptError, ValueError, KeyError, OSError)
+PROBLEMS = (
+    ArticleError, fetching.FetchError, ConfigError, LootError, MapError, ScriptError, ValueError, KeyError, OSError,
+)  # fmt: skip
 
 
 class Workplace:
@@ -42,6 +45,9 @@ class Workplace:
 
     def aliases(self) -> dict:
         return read_toml(self.data / "aliases.toml").get("aliases", {})
+
+    def place_aliases(self) -> dict:
+        return read_toml(self.data / "aliases.toml").get("places", {})
 
     def fetch(self) -> Path:
         folders = [self.server[key] for key in ("game", "config", "versions")]
@@ -122,6 +128,7 @@ def do_pack(place: Workplace, args: argparse.Namespace) -> int:
         read_manifest(place.facts),
         place.database,
         [(article, fill(article.body, facts), states.get(article.name, {})) for article in articles],
+        place.place_aliases(),
     )
     print(f"Database: {place.database}, {place.database.stat().st_size / 1e6:.1f} MB")
     return 0
