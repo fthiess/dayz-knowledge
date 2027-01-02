@@ -122,7 +122,7 @@ def main():
     mission = root / MISSION
     places = [mission, *(mission / folder for folder in MISSION_FOLDERS)]
     for path in sorted(path for place in places for path in place.glob("*")):
-        if path.is_file() and path.suffix.lower() in (".xml", ".json"):
+        if path.is_file() and path.suffix.lower() in (".xml", ".json", ".map"):
             add(f"mission/{path.relative_to(mission).as_posix()}", path.read_bytes())
     for name in CONFIG:
         if (config / name).is_file():

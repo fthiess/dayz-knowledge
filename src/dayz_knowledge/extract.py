@@ -1,4 +1,4 @@
-"""Turns a snapshot into facts: one record per item, recipe and building part."""
+"""Turns a snapshot into facts: one record per item, recipe and building part. places.py adds those on the map."""
 
 import csv
 import io
@@ -10,6 +10,7 @@ from pathlib import PurePosixPath
 
 from .configs import SECTIONS, Config, View, ancestors, load_order, read_config
 from .loot import Loot, read_loot, starting_gear
+from .places import read_places
 from .scripts import (
     Scripts,
     active_recipes,
@@ -149,7 +150,7 @@ def items(sources: Sources) -> dict[str, dict]:
         if entry:
             record["lifetime"] = entry["lifetime"]
             if entry["amount"] > 0:
-                kept = ("amount", "minimum", "places", "tiers", "only_at_events")
+                kept = ("amount", "minimum", "places", "tiers", "only_at_events", "categories")
                 record["loot"] = {field: entry[field] for field in kept if field in entry}
         ways = {
             "events": sorted(sources.loot.events.get(key, ())),
@@ -579,4 +580,5 @@ def extract(files: dict[str, bytes], sources: Sources | None = None) -> tuple[di
         for entry in sources.loot.types.values()
         if not any(sources.config.view(section, entry["name"]) for section in everything)
     ]
-    return {"items": found, "recipes": recipes(sources, found), "building": building(sources)}, unknown
+    facts = {"items": found, "recipes": recipes(sources, found), "building": building(sources)}
+    return {**facts, **read_places(files, sources)}, unknown

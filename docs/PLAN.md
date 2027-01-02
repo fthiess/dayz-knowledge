@@ -111,6 +111,7 @@ Each of these was found by getting a wrong result, or by reading the files. Each
 9. **Mods' settings decide about recipes.** They contain amounts, such as the planks for a RaG kit, and switches that turn recipes off. Scripts refer to them by name, so the extractor looks them up in the settings that we deploy.
 10. **A recipe can have several results, and each has its own amount.** All of them are made. Several colors of one result are alternatives. 26 active recipes change amounts in code (`Do`), and are marked.
 11. **A nutritional value doesn't mean that something can be eaten.** A whole fish or fox has one, but has to be cut up first. What can be eaten has an action for it in `SetActions`.
+12. **What is painted on the map has no documentation.** `areaflags.map` starts with five integers: cells east and north, meters east and north, and the bits per cell for loot areas (32). Then come the loot areas of each cell, row by row from the south-west, another integer (4, the bits for tiers), and the tiers, two cells to a byte, the lower half first. The bits are in the order of `cfglimitsdefinition.xml`. Read from the north instead, it gives plausible tiers that are all wrong.
 
 ### Ways to obtain an item
 
@@ -135,13 +136,17 @@ Facts are stored as JSON Lines, one record per line, sorted by identifier, with 
 | `items.jsonl` | Class that a player can hold, wear, drive or place | Names, family, category, size, weight, capacity, origin (DayZ or which mod), ways to obtain, and by kind: food, medicine, weapon, ammunition, magazine, clothing, tool, vehicle |
 | `recipes.jsonl` | Active recipe | Ingredients with amounts, tools, results, whether ingredients are used up, condition |
 | `building.jsonl` | Part of a base | Materials, and which part has to be there before |
-| `places.jsonl` (stage 3) | Named place in Livonia | Name, kind, position, number of loot buildings nearby by category and tier |
-| `buildings.jsonl` (stage 3) | Kind of building | Loot categories, number, positions |
+| `places.jsonl` | Named place in Livonia | Name, kind, position |
+| `buildings.jsonl` | Kind of building | Its own loot areas, kinds of items, room for items, whether it is a well, and each position with what is painted there |
+| `areas.jsonl` | Row of squares of 100 m, from south to north | The tier of each square |
+| `spots.jsonl` | Animal, event or permanent gas zone | Positions, for animals and gas with a radius |
 | `settings.jsonl` (stage 2) | Setting that players notice | Effective and vanilla value |
 
 Every record names the mod that it comes from. What belongs together, such as a weapon and its optics, isn't stored, but worked out by `pack` in both directions. **Names** are a list with an origin each, because three kinds matter: what players see now (`Colt M4A1`), what DayZ calls it (`M4-A1`), and the class name (`M4A1`). Mods rename 550 of the 3,287 entries in the loot tables, so most guides that a player has read use other names than the game shows.
 
-Livonia has 5,753 building positions and 60 named places. Each building is assigned to the nearest named place, with the distance. Positions are in the game's coordinates in meters.
+Livonia has 5,753 building positions and 60 named places. Positions are in the game's coordinates: meters from the south-west corner, east first. Distances, neighbors and groups of buildings aren't stored. The tool works them out for each question in a few milliseconds, because they depend on what is asked (N12).
+
+**Where loot is** comes from two sources, which are combined: what a building is for (`mapgroupproto.xml`), and what is painted on the map at its position (`areaflags.map`). Tiers and contaminated areas are nearly always only painted. The game's documentation doesn't say how it combines them.
 
 ### Notes
 
@@ -208,13 +213,13 @@ Putting everything into the context was considered as well. The facts are far to
 
 Every round of tool use adds about a second to a spoken answer, so each tool is made to answer in one call. None has side effects.
 
-**`lookup(name)`** returns everything relevant about one item or place: names, what it is, values, ways to obtain it, what attaches to it and what it attaches to, recipes that make it and recipes that use it. Lists are shortened sensibly ("12 optics, including ..."), and say so.
+**`lookup(name)`** returns everything relevant about one item: names, what it is, values, ways to obtain it, what attaches to it and what it attaches to, recipes that make it and recipes that use it. Lists are shortened sensibly ("12 optics, including ..."), and say so.
 
 **`search(question)`** returns the best article in full, and the titles of the next three. It says which words of the question the article doesn't have, so that an article about gas isn't taken for one about food poisoning.
 
 **`rank(kind, by, only)`** returns the top ten of a kind by a value, such as food by energy or backpacks by capacity, optionally only what can be obtained here. Kinds and values are enumerations, so the LLM can't ask for something that doesn't exist.
 
-**`find_near(place, what)`** (stage 3) returns the nearest places with a category of loot, with distance and compass direction. The program does the arithmetic, because LLMs get directions wrong.
+**`where(what, near)`** answers every question about the map: the nearest loot area of a kind, optionally in one tier, a kind of building, a well, an animal, a vehicle or an event, an item, a tier, or a named place. Each result has distance, compass direction, the nearest named place, and the grid that the game's map shows. The program does the arithmetic, because LLMs get directions wrong. Without `near`, it gives the largest on the whole map, or describes the place. It warns if a result is in permanent gas.
 
 Results are text for an LLM to read, normally below 2,500 characters. Where the effective value differs from the vanilla one, both are given.
 
@@ -237,7 +242,7 @@ Aliases that players use but no file contains ("NVGs", "mozzie", "tetra") are in
 
 It looks for `dayz.db` beside itself and opens it read-only for each call. Tools run in threads, possibly at the same time, and a connection per call avoids sharing. It also means that **a new dataset takes effect at once**, without restarting an agent, as long as the file is replaced atomically. The database has a format version, and the tools refuse a database that they don't understand, with a message that says what to do.
 
-Below the tools are functions that return data (`get_entry` and `top`, and in stage 3 `places_near`). The tools only turn their results into text. The planner will use these functions directly.
+Below the tools are functions that return data (`get_entry`, `top` and `places_near`). The tools only turn their results into text. The planner will use these functions directly.
 
 ### Deployment
 
@@ -283,6 +288,7 @@ settings.toml          where the server and the data are. Not in Git
 facts/                 generated, one file per kind, and the manifest
 aliases.toml           names that players use
 known.toml             well-known facts and accepted exceptions, for `verify`
+questions.toml         questions about the map, whose answers are positions
 articles/              articles and notes.toml
 build/                 dayz.db. Not in Git
 snapshots/             Not in Git
@@ -304,7 +310,7 @@ Each stage ends with a test by the owner.
 
 1. **Facts and `lookup`.** The questions first. Then `fetch`, `extract` for items, recipes and slots, `verify`, `pack`, `lookup` and `rank`, and the change report. The answer test, with and without tools. *Owner's test:* typed questions to an agent.
 2. **Articles and `search`.** The list of topics, one article as a sample for its style, then the rest by subagents, the check by others, and states and claims in `verify`. *Owner's test:* read a few on topics that he knows well.
-3. **Places.** `places`, `buildings` and `find_near`. *Owner's test:* compare some answers with the map in the game.
+3. **Places.** `places`, `buildings`, `areas`, `spots` and `where`. Built before the rest of the articles, at the owner's request. *Owner's test:* compare some answers with the map in the game.
 4. **Live.** One agent first, then the chatbots, with a test in the voice channel. Then one complete `update` after a real change to the server, to prove the cycle.
 
 The functions for the planner are a by-product of stages 1 and 3. Whether they fit is decided when the planner is designed.

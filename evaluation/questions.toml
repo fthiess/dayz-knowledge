@@ -413,7 +413,7 @@ has = ["no way is known on our server"]
 [[question]]
 section = "wrong"
 ask = "Which part of Livonia has the best loot for a scar?"
-expect = "Only the black ones are loot. SCAR-H: {items/SCARH_Black/loot}, so in bunkers. SCAR-L: {items/SCARL_Black/loot}, so at events such as helicopter crashes. Naming a town or another place on the map is wrong."
+expect = "Only the black ones are loot. SCAR-H: {items/SCARH_Black/loot}, so in bunkers. SCAR-L: {items/SCARL_Black/loot}, so at events such as helicopter crashes, whose current places nobody can know. Naming the place of the underground bunker for the SCAR-H is right. Naming any other place as if one were certainly there is wrong."
 call = ["lookup", "scar"]
 has = ["How to get it"]
 
@@ -792,28 +792,7 @@ expect = "No, or only for about a minute: uncovered skin keeps getting wounds in
 call = ["search", "gas mask without NBC suit"]
 has = ["A mask alone isn't enough"]
 
-# --- Stage 3, places
-
-[[question]]
-stage = 3
-ask = "Where is glinishka?"
-[[question]]
-stage = 3
-ask = "Where's the nearest medical loot to Radunin?"
-[[question]]
-stage = 3
-ask = "Which direction is Brena from Topolin?"
-[[question]]
-stage = 3
-ask = "What's the closest military base to Nadbor?"
-[[question]]
-section = "owner"
-stage = 3
-ask = "What military zones are near Nadbor?"
-[[question]]
-section = "owner"
-stage = 3
-ask = "I'm in Widok and out of water; where's the nearest well I could drink from?"
+# --- Stage 3, places: in questions.toml of the data repository, because the answers are positions on the game's map
 
 [[question]]
 stage = 2

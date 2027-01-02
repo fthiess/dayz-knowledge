@@ -4,7 +4,7 @@ import json
 import tomllib
 from pathlib import Path
 
-KINDS = ("items", "recipes", "building")
+KINDS = ("items", "recipes", "building", "places", "buildings", "areas", "spots")
 Facts = dict[str, dict[str, dict]]
 
 

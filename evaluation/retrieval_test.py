@@ -10,8 +10,6 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(ROOT / "evaluation")]
 
 from questions import read_questions  # noqa: E402
 
-from dayz_knowledge.store import read_facts  # noqa: E402
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
@@ -24,7 +22,7 @@ def main() -> int:
 
     tools = {tool.__name__: tool for tool in dayz_tools.TOOLS}
     checked = failed = longest = 0
-    for question in read_questions(read_facts(args.data / "facts"), args.stage):
+    for question in read_questions(args.data, args.stage):
         if "call" not in question:
             continue
         name, *arguments = question["call"]

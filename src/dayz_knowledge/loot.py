@@ -80,6 +80,8 @@ def _type(entry: ElementTree.Element, groups: dict[str, list[str]]) -> dict:
     }
     if flags is not None and flags.get("deloot") == "1":
         found["only_at_events"] = True
+    if categories := listed("category"):
+        found["categories"] = categories
     return found
 
 

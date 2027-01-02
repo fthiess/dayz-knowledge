@@ -16,7 +16,7 @@ from .articles import Article
 from .extract import ways_to_get
 from .store import Facts
 
-FORMAT = 2  # dayz_tools.py refuses a file with another number
+FORMAT = 3  # dayz_tools.py refuses a file with another number
 
 # Slots for carrying, cooking and storing things. They say nothing about what belongs together
 GENERAL_SLOT = re.compile(
@@ -38,6 +38,7 @@ def pack(
     manifest: dict,
     file: Path,
     articles: Iterable[tuple[Article, str, dict]] = (),
+    place_aliases: dict | None = None,
 ) -> None:
     """Write the database. It replaces the old one only when it is complete.
 
@@ -57,6 +58,7 @@ def pack(
                 CREATE TABLE names (name TEXT, entry INTEGER, source TEXT);
                 CREATE TABLE measures (kind TEXT, measure TEXT, entry INTEGER, value REAL, detail TEXT);
                 CREATE VIRTUAL TABLE articles USING fts5 (title, aliases, body, warning UNINDEXED, tokenize = 'porter');
+                CREATE TABLE map (kind TEXT, data TEXT);
                 CREATE INDEX by_measure ON measures (measure, kind, value);
                 """
             )
@@ -80,6 +82,10 @@ def pack(
                     "INSERT INTO measures VALUES (?, ?, ?, ?, ?)",
                     [(entry["kind"], measure, number, *value) for measure, value in measures.items()],
                 )
+            rows = build_map(facts, place_aliases or {})
+            database.executemany(
+                "INSERT INTO map VALUES (?, ?)", [(kind, json.dumps(data, ensure_ascii=False)) for kind, data in rows]
+            )
             for article, body, state in articles:
                 wrong = (
                     f"Since an update of the game, this may be wrong: {'; '.join(state['wrong'])}."
@@ -377,6 +383,8 @@ def _ways(members: list[dict], links: _Links) -> dict:
                 "tiers": sorted({tier for item in loot for tier in item["loot"]["tiers"]}),
                 "variants": sorted({_label(item, members) for item in loot}),
             }
+            rules = [{key: item["loot"].get(key, []) for key in ("places", "tiers", "categories")} for item in loot]
+            found[way]["rules"] = [rule for number, rule in enumerate(rules) if rule not in rules[:number]]
     if any("loot" in item.get("vanilla", {}) for item in members):
         before = [
             item["vanilla"]["loot"] if "loot" in item.get("vanilla", {}) else item.get("loot")
@@ -486,3 +494,103 @@ def _building(facts: Facts, entries: list[dict], family_of: dict[str, str]) -> l
             }
         )
     return found
+
+
+# --- The map
+
+ANIMALS = {
+    "Deer": "red deer", "RoeDeer": "roe deer", "Hen": "chicken", "Cow": "cow", "WildBoar": "wild boar", "Hare": "hare",
+}  # fmt: skip
+OTHER_NAMES = {
+    "red deer": ["deer", "stag"], "chicken": ["hen", "rooster"], "wild boar": ["boar"],
+    "hare": ["rabbit", "bunny", "bunnies"], "cow": ["cattle", "bull"], "sheep": ["ram"],
+    "wolf": ["wolves", "wolf pack"], "fox": ["foxes"],
+}  # fmt: skip
+# Events by what their names contain: what to call them, and what else players call them
+EVENTS = (
+    ("HeliCrash", "helicopter crash", ["heli crash", "crashed helicopter", "crash site", "helicopter"]),
+    ("MilitaryConvoy", "military convoy", ["convoy"]),
+    ("PoliceSituation", "police checkpoint", ["police situation", "police cars"]),
+    ("Train", "train wreck", ["train"]),
+    ("ContaminatedArea", "temporary gas zone", ["temporary gas", "gas strike"]),
+    ("Planks", "pile of planks", ["planks", "wooden planks"]),
+    ("Truck", "truck", ["lorry"]),
+    ("Motorbike", "motorcycle", ["motorbike", "bike"]),
+    ("Boat", "boat", []),
+    ("Vehicle", "car", ["vehicle"]),
+)
+# Parts of the names of buildings that say nothing to a player
+NOT_IN_LABELS = re.compile(
+    r"^(land|misc|mil|enoch|dam|village|city|build|building|base|main|side|old|yellow|white|blue|red|green|brown|grey"
+    r"|black|orange|wine|lightblue|mrust|wgreen|smooth|brick|metal|wood|big|small|medium|half|double|left|right|large"
+    r"|spawn|nolc|aban|closed|aoh|bo|mo|moh|storage|tisy|[a-z]|tc)$"
+)
+LABELS = {
+    "health care": "clinic", "house pub": "pub", "workshop fuel station": "fuel station",
+    "guardhouse": "guard house", "wreck": "car wreck", "wreck caravan": "caravan", "wreck ikarus": "bus wreck",
+    "roadblock table": "roadblock", "roadblock wooden crate": "roadblock", "atc": "air traffic control",
+    "slum house": "shack", "ruin house": "ruined house", "ruin church": "ruined church", "toilet dry": "outhouse",
+    "table market": "market table", "castle bergfrit": "castle tower", "sawmill illuminanttower": "sawmill",
+    "airfield hq": "headquarters", "underground ammo": "underground ammunition store",
+    "underground hospital": "underground hospital",
+}  # fmt: skip
+
+
+def building_label(name: str) -> str:
+    """What a player would call a building, from the name of its class, such as Land_City_RedTower_2."""
+    parts = re.sub(r"(?<=[a-z])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])|_|\d+", " ", name).lower().split()
+    words = [part for part in parts if not NOT_IN_LABELS.match(part)]
+    if words[:1] == ["wreck"] and not {"caravan", "ikarus", "mining"} & set(words):
+        words = ["fire", "truck", "wreck"] if "firetruck" in words else ["wreck"]
+    label = " ".join(words) or " ".join(parts)
+    return LABELS.get(label, label)
+
+
+def build_map(facts: Facts, aliases: dict) -> list[tuple[str, dict]]:
+    """Rows for the table `map`. The tools work out distances and groups of buildings themselves."""
+    places, buildings = facts.get("places", {}), facts.get("buildings", {})
+    found: list[tuple[str, dict]] = []
+    others: dict[str, list[str]] = defaultdict(list)
+    for alias, target in aliases.items():
+        if target in places:
+            others[target].append(alias)
+        elif target in buildings:  # a place without a name on the map, such as an airfield
+            others[target].append(alias)
+        else:
+            raise ValueError(f"aliases.toml: there is no place or building {target}")
+    for place in places.values():
+        record = {key: place[key] for key in ("name", "kind", "position")}
+        found.append(("place", {**record, "aliases": [place["id"].replace("_", " "), *others[place["id"]]]}))
+    for target in others.keys() - places.keys():
+        name, *more = others[target]
+        position = buildings[target]["positions"][0][:2]
+        found.append(("place", {"name": name, "kind": "", "position": position, "aliases": more}))
+    for building in buildings.values():
+        kept = ("zones", "tiers", "categories", "loot", "positions", "well")
+        label = building_label(building["id"])
+        found.append(("building", {"label": label, **{key: building[key] for key in kept if key in building}}))
+    if areas := facts.get("areas"):
+        found.append(("tiers", {"rows": [areas[name]["tiers"] for name in sorted(areas)]}))
+    grouped: dict[tuple[str, str], dict] = {}
+    for spot in facts.get("spots", {}).values():
+        if spot["kind"] == "event":
+            title, more = next(((title, more) for part, title, more in EVENTS if part in spot["name"]), (None, []))
+            if title is None:
+                title = spot["name"]
+        elif spot["kind"] == "animal":
+            title = ANIMALS.get(spot["name"], spot["name"].lower())
+            more = OTHER_NAMES.get(title, [])
+        else:
+            title, more = (
+                "permanent gas zone",
+                ["gas", "toxic", "toxic gas", "contaminated", "contamination", "poison gas", "permanent gas"],
+            )
+        # All kinds of cars are one group here. Each spot keeps the name of its event, for questions about one of them
+        group = grouped.setdefault(
+            (spot["kind"], title), {"title": title, "aliases": more, "spots": [], "at_once": 0, "events": []}
+        )
+        number = len(group["events"])
+        group["events"].append(spot["name"])
+        group["spots"] += [[*place, number] for place in spot["spots"]]
+        group["at_once"] += spot.get("usual", 0) if not spot.get("most") else max(spot["most"], spot["usual"])
+    return [*found, *((kind, group) for (kind, _), group in grouped.items())]

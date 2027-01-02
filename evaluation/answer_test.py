@@ -22,8 +22,6 @@ sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(ROOT / "evaluation")]
 
 from questions import read_questions  # noqa: E402
 
-from dayz_knowledge.store import read_facts  # noqa: E402
-
 # The options are those of the programs in which the agents run. Prices in dollars per million tokens
 MODELS = {
     "haiku": ({"model": "claude-haiku-5-5", "thinking": {"type": "disabled"}}, (0.10, 0.50)),
@@ -143,7 +141,7 @@ def main() -> int:
     os.environ["DAYZ_DB"] = str(args.data / "build/dayz.db")
     import dayz_tools
 
-    questions = read_questions(read_facts(args.data / "facts"), args.stage)
+    questions = read_questions(args.data, args.stage)
     if args.only:
         wanted = args.only.lower()
         questions = [each for each in questions if wanted in each["ask"].lower() or wanted == each.get("section")]
