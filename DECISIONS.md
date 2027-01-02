@@ -174,3 +174,9 @@ Daily needs, our server, getting things and fighting, 20 articles in one batch, 
 N13 had shown that agents look up an item and don't search. So `articles/notes.toml`, which the plan had foreseen, now holds what makes an item dangerous, useless or misleading, with claims as in articles. `lookup` shows it first. Claims can also quote parts of the configuration that aren't items, such as ammunition.
 
 `where` also knows the circles in which our settings forbid building.
+
+## N17: Two settings corrected, and doors (2027-01-01)
+
+The owner had the two settings from N14 corrected on the server: one raid saw can now be enough for a lock, and all storage of that mod lasts equally long. After the next `update`, the claims named exactly the articles and notes that had become wrong.
+
+The owner also knows from playing that wolves and infected can't open doors or get through closed ones. The files don't show that. So it stands in the articles without a claim, and it changes the first advice: into a house, and close the door. For bears it isn't known.
