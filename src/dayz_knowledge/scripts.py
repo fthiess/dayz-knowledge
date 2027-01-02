@@ -230,6 +230,12 @@ def opened_items(scripts: Scripts) -> dict[str, str]:
     return found
 
 
+def stays_infected(scripts: Scripts, name: str) -> bool:
+    """Whether cooking can leave germs in the meat, as with wolves. Ordinary meat loses them in Cooking.c."""
+    body = scripts.method(name, "HandleFoodStageChangeAgents") or ""
+    return bool(re.search(r"RandomFloat01\(\).*?\|=\s*eAgents\.", body, re.DOTALL))
+
+
 def can_be_eaten(scripts: Scripts, classes: list[str]) -> bool:
     """Whether a player can eat or drink it as it is. A whole fish has a nutritional value, but must be cut up first.
 

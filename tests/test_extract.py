@@ -50,6 +50,16 @@ class Facts(unittest.TestCase):
             (150, True, None),
         )
 
+    def test_meat_that_cooking_does_not_make_safe(self):
+        keeps = """class Root : Food { override void HandleFoodStageChangeAgents(int before, int after) {
+            int kept = 0;
+            if (Math.RandomFloat01() <= Settings.SHARE) { kept |= eAgents.GERM; }
+            RemoveAllAgentsExcept(kept);
+        } }"""
+        facts, _ = extract(server_files(recipes=RECIPES.replace("class Root : Food {}", keeps)))
+        stages = facts["items"]["Root"]["food"]["stages"]
+        self.assertEqual((stages["raw"].get("disease"), stages["baked"].get("disease")), (True, True))
+
     def test_what_repairs_it(self):
         self.assertEqual(self.items["Trousers_Long"]["repaired_with"], ["Needle", "Glue"])
         self.assertEqual(self.items["Trousers_Work"]["repaired_with"], ["Glue"])

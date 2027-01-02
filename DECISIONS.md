@@ -139,3 +139,15 @@ The owner asked whether agents know where the tiers and the kinds of loot areas 
 **Not known:** whether variants without any loot area appear everywhere or nowhere. `where` leaves them out.
 
 The questions about the map are in the data repository, because their answers are positions from the game (D6).
+
+## N13: Hunting became three articles (2027-01-01)
+
+N9 planned one article. With what the first check added, it would have had well over 1,000 words, and the owner wants short answers. So there are three, by what somebody asks in one situation: wolves and bears that attack, hunting up to skinning, and meat from cooking to storing. Each has about 500 to 700 words.
+
+**What the checks found.** The draft said that three shots kill a bear. Its armor is in the configuration, per zone, and the author had only read its health. The second check found that a whole steak eaten straight from the fire kills, that a frying pan doesn't fit on a campfire, and that the barrel for smoking starts closed. None of these broke a claim. Playing through a situation step by step, with only the text at hand, found more than checking sentence by sentence, so the instructions for checkers should keep that.
+
+**Articles aren't enough.** Asked about cooked wolf meat, the LLM used `lookup`, which called it safe, and didn't search. The extractor now reads which meat can stay infected when it is cooked. So whatever makes an item dangerous belongs in its entry too.
+
+**Not settled by the files:** whether a script takes the damage of a hit from an animal a second time, as it seems. Shots to kill are given as rough numbers, with the advice to be ready to shoot again. Whether a closed door, a fire or a car stops wolves isn't known either, and the article says so.
+
+The questions about hunting are in the data repository, like those about the map.

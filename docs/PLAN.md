@@ -288,7 +288,7 @@ settings.toml          where the server and the data are. Not in Git
 facts/                 generated, one file per kind, and the manifest
 aliases.toml           names that players use
 known.toml             well-known facts and accepted exceptions, for `verify`
-questions.toml         questions about the map, whose answers are positions
+questions.toml         questions about the map and hunting, whose answers are values from the game
 articles/              articles and notes.toml
 build/                 dayz.db. Not in Git
 snapshots/             Not in Git

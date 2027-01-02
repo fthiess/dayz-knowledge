@@ -13,7 +13,7 @@ Facts about DayZ as played on our server, for LLM agents to look up. **Start wit
 
 ## Where things stand (2027-01-01)
 
-The plan is approved. Stage 1 (facts, `lookup`, `rank`, evaluation) is merged. The owner's own questions showed four gaps, which are closed (N5). Of stage 2, the support for articles and `search` are built, and the twelve articles of the first group, illness and injuries, are written and checked (N8, N10). Stage 3, the map with the tool `where`, is built (D9, N12) and waits for the owner's comparison with the game. Then the other groups of articles follow, starting with hunting (N9), by `docs/WRITING-ARTICLES.md`, in the order of N5.
+The plan is approved. Stage 1 (facts, `lookup`, `rank`, evaluation) is merged. The owner's own questions showed four gaps, which are closed (N5). Of stage 2, the support for articles and `search` are built, and the twelve articles of the first group, illness and injuries, are written and checked (N8, N10). Stage 3, the map with the tool `where`, is merged (D9, N12); the owner hasn't compared it with the game yet. Of the second group, daily needs, the three articles on hunting are written and checked (N9, N13). The rest follows by `docs/WRITING-ARTICLES.md`, in the order of N5.
 
 `more_conditions` and `attachment_rules` in the facts mark what else has to be described in articles.
 

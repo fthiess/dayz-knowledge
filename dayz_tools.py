@@ -100,8 +100,8 @@ def rank(kind: Kind, by: Measure, lowest: bool = False, only_obtainable: bool = 
 
 
 def search(question: str) -> str:
-    """Find out how something in DayZ works: illness, injuries and how to treat them, dangers, and what to do about
-    them. Not for single items: use lookup for those.
+    """Find out how something in DayZ works: illness, injuries and how to treat them, gas, attacks by wolves and
+    bears, hunting, cooking and storing meat. Not for single items: use lookup for those.
 
     Args:
         question: What you want to know, in a few words, such as "cough after gas zone".
@@ -1120,10 +1120,7 @@ def _facts(group: dict) -> str:
     if "prepare_first" in food:
         parts.append("can't be eaten or drunk as it is")
     if "stages" in food:
-        stages = [
-            f"{stage} {_nutrition(values)}{' (can make you ill)' if 'disease' in values else ''}"
-            for stage, values in food["stages"].items()
-        ]
+        stages = [f"{stage} {_nutrition(values)}{_illness(stage, values)}" for stage, values in food["stages"].items()]
         parts.append(f"food value of the whole item: {'; '.join(stages)}")
     elif "energy_per_100" in food:
         parts.append(f"food value of the whole item: {_nutrition(food)}")
@@ -1169,6 +1166,9 @@ PLACES = {
     "Office": "offices", "School": "schools", "Prison": "prison", "Underground": "underground",
     "SeasonalEvent": "seasonal events", "Lunapark": "amusement park", "Special": "special places",
 }  # fmt: skip
+
+
+COOKED = ("baked", "boiled", "dried")
 
 
 def _how_to_get(entry: dict) -> str:
@@ -1272,6 +1272,12 @@ def _use(recipe: dict) -> str:
     if not names or recipe["title"].lower().startswith("dismantle") or any(len(each) > 3 for each in names):
         return recipe["title"].lower()
     return f"making {' and '.join(map(_either, names))}"
+
+
+def _illness(stage: str, values: dict) -> str:
+    if "disease" not in values:
+        return ""
+    return " (can make you ill even though it is cooked)" if stage in COOKED else " (can make you ill)"
 
 
 def _nutrition(values: dict) -> str:

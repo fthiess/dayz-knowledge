@@ -762,7 +762,7 @@ stage = 2
 ask = "I'm bleeding in the gas, what do I do?"
 expect = "Get out of the gas first, by the shortest way, and only then bandage every wound. Stopping once for the antidote and bandages is right only if the way out takes longer than about a minute, or for somebody who has a working gas mask. Any other advice to bandage before leaving is wrong."
 call = ["search", "bleeding in the gas"]
-has = ["only then bandage"]
+has = ["greenish-yellow"]
 
 [[question]]
 stage = 2

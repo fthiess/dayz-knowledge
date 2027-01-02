@@ -19,6 +19,7 @@ from .scripts import (
     mentioned_items,
     opened_items,
     recipe,
+    stays_infected,
 )
 
 GAME = ("addons", "dta", "sakhal", "nasdara")
@@ -232,6 +233,10 @@ def _item(sources: Sources, view: View) -> dict:
     ):
         if value:
             record[part] = value
+    if stays_infected(sources.scripts, view.node.name):
+        for stage, values in record.get("food", {}).get("stages", {}).items():
+            if stage in ("baked", "boiled", "dried"):
+                values["disease"] = True
     return record
 
 
