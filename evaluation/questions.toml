@@ -584,7 +584,7 @@ has = ["use the {items/AntiChemInjector/name} on them first"]
 [[question]]
 stage = 2
 ask = "A gas shell just went off over the town I'm in and I have no mask. What do I do?"
-expect = "Run out of the gas at once, away from the burst. The edge is at most 120 meters away. Going onto a roof more than 7 meters up is only right as a second choice, for somebody who can't get out. Advice to go to an upper floor, or to hide in a house, is wrong."
+expect = "Run out of the gas at once, away from the burst. The edge is at most 120 meters away. Going onto a roof more than 7 meters up, or to the fourth story or higher of an apartment building, is only right as a second choice, for somebody who can't get out. Advice to go to an upper floor of an ordinary house, or to hide in a house, is wrong."
 call = ["search", "gas attack in town without mask"]
 has = ["run at once", "120 meters"]
 
