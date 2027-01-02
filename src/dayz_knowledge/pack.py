@@ -580,6 +580,11 @@ def build_map(facts: Facts, aliases: dict) -> list[tuple[str, dict]]:
         elif spot["kind"] == "animal":
             title = ANIMALS.get(spot["name"], spot["name"].lower())
             more = OTHER_NAMES.get(title, [])
+        elif spot["kind"] == "nobuild":
+            title, more = (
+                "no-build zone",
+                ["no build", "build", "build base", "building forbidden", "can I build", "building allowed"],
+            )
         else:
             title, more = (
                 "permanent gas zone",

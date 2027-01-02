@@ -236,6 +236,9 @@ def server_files(**changed: str) -> dict[str, bytes]:
         "mission/cfgeconomycore.xml": '<e><ce folder="ours"><file name="more.xml" type="types"/></ce></e>',
         "config/loadout.json": '{"sets": [{"itemType": "Root", "simpleChildrenTypes": ["Blade"]}]}',
         "config/profiles/Names/settings.json": given["settings"],
+        "config/profiles/Mod/LBGroup/NoBuildZones.json": json.dumps(
+            {"enabled": 1, "zones": [{"name": "N", "x": 1000, "y": 3000, "r": 300}]}
+        ),
         "config/REVISION": "abc",
         "versions/current.json": json.dumps(
             {"server_build": "1", "mods": [{"folder": "@names", "id": 1, "manifest": "m1"}]}

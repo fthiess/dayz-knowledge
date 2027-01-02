@@ -119,14 +119,14 @@ def search(question: str) -> str:
 
 def where(what: str, near: str = "") -> str:
     """Find places on the map, Livonia: the nearest military base, clinic, police station, well or car, where an item
-    can be found, where animals live, permanent gas zones, tier areas, or where a named place is and what is there.
-    Distances and directions are worked out, so never estimate them yourself.
+    can be found, where animals live, permanent gas zones, where building isn't allowed, tier areas, or where a named
+    place is and what is there. Distances and directions are worked out, so never estimate them yourself.
 
     Args:
         what: One of these: a kind of loot area (military, police, medical, fire station, industrial, farm, hunting,
             town, village, office, school, prison, coast), optionally with a tier, such as "military tier 3"; a kind
             of building, such as "castle"; "well"; an animal; "car", "truck", "boat", "helicopter crash"; "gas zone";
-            "tier 2"; an item, such as "M4"; or the name of a place, such as "Topolin".
+            "no-build zone"; "tier 2"; an item, such as "M4"; or the name of a place, such as "Topolin".
         near: The place to start from, such as "Nadbor", or coordinates. Empty means the whole map. To get from one
             place to another, give the destination as `what` and the start as `near`.
     """
@@ -551,7 +551,7 @@ def _special_target(database: sqlite3.Connection, rest: str, tier: str | None) -
         wells = [building for building in _rows(database, "building") if building.get("well")]
         spots = [[*position[:2], 0] for building in wells for position in building["positions"]]
         return _in_tier(database, {"kind": "well", "title": "water pump", "spots": spots}, tier)
-    for kind in ("gas", "animal", "event"):
+    for kind in ("gas", "nobuild", "animal", "event"):
         for group in _rows(database, kind):
             if _is_one_of(rest, [group["title"], *group["aliases"]]):
                 spots = [[*spot[:-1], 0][:3] for spot in group["spots"]]
@@ -688,7 +688,8 @@ def _nearest(target: dict, start: list[float] | None) -> list[dict]:
         record = {"x": x, "z": z, "radius": radius, "points": [[x, z]]}
         if start:
             far = math.dist((x, z), start)
-            reach = radius + 20 if target["kind"] == "gas" else radius if far <= radius else 0
+            reach = radius if target["kind"] == "nobuild" or far <= radius else 0
+            reach = radius + 20 if target["kind"] == "gas" else reach
             record.update(distance=max(0.0, far - reach), bearing=_bearing(start, (x, z)))
         found.append(record)
     for record in found if start else ():
@@ -820,11 +821,13 @@ def _say_found(
             ):
                 continue
             shown.append(spot)
-        most = len(shown) if kind == "gas" else 5
+        most = len(shown) if kind == "gas" or kind == "nobuild" and not start else 5
         for spot in shown[:most]:
             gas = danger["" if kind == "gas" else spot["gas"]]
             if kind == "gas":
                 gas = f": gas {spot['radius'] + 20:.0f} m in every direction from there"
+            if kind == "nobuild":
+                gas = f": {spot['radius']:.0f} m in every direction from there"
             lines.append(_position(places, spot, start, size) + gas)
         if len(shown) > most and start:
             notes.append(f"There are {len(shown) - most} more on the map.")
@@ -846,6 +849,13 @@ def _say_found(
                 f"The server uses at most about {target['at_once']} of {len(target['spots'])} spots at a time."
             )
         notes.append("Nothing here says which are used now.")
+    elif kind == "nobuild":
+        first = "Circles in which building isn't allowed"
+        if start:
+            inside = bool(shown) and shown[0]["distance"] == 0
+            notes.append(f"So at {start['name']} building is {'NOT allowed' if inside else 'allowed'}.")
+            notes.append("The first distance is where the circle begins.")
+        notes.append("Inside, nobody can place kits, tents, storage or flags. Fireplaces and traps are fine.")
     elif kind == "gas":
         first = "Permanent gas zones, which partly overlap"
         if start:
@@ -856,8 +866,8 @@ def _say_found(
     if start:
         order = f", the nearest to {start['name']} first. Distances are in a straight line"
     else:
-        order = ", the largest first" if "sites" in target else "" if kind == "gas" else ", some of them"
-        if not start and "sites" not in target and kind != "gas":
+        order = ", the largest first" if "sites" in target else "" if kind in ("gas", "nobuild") else ", some of them"
+        if not start and "sites" not in target and kind not in ("gas", "nobuild"):
             notes.append(f"There are {len(shown)} on the map. Ask with a place to get the nearest.")
     return "\n".join([f"{first}{order}:", *(f"{n}. {line}" for n, line in enumerate(lines, 1)), *notes])
 
@@ -968,6 +978,12 @@ def _describe_place(database: sqlite3.Connection, places: list[dict], place: dic
         lines.append(f"Among them: {', '.join(f'{labels[label]} {label}' for label in special)}.")
     lines.append(f"Water pumps within {AROUND} m: {wells or 'none'}.")
     lines += _gas_around(database, [x, z])
+    circles = [spot for group in _rows(database, "nobuild") for spot in group["spots"]]
+    if circles:
+        away = min(math.dist(circle[:2], (x, z)) - circle[2] for circle in circles)
+        allowed = "isn't allowed in its middle" if away <= 0 else "is allowed in its middle"
+        edge = f"; a no-build zone begins {_far(away)} away" if 0 < away < 1000 else ""
+        lines.append(f"Building {allowed}{edge}.")
     return "\n".join(lines)
 
 
