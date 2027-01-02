@@ -1053,6 +1053,7 @@ def describe(entry: dict) -> str:
     lines = [_title(entry)]
     if entry.get("description"):
         lines.append(f"The game says: {entry['description']}")
+    lines += [f"Important: {note}" for note in entry.get("notes", [])]
     groups = entry.get("facts", [])
     for group in groups:
         if facts := _facts(group):

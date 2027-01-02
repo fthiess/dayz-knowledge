@@ -150,7 +150,7 @@ Livonia has 5,753 building positions and 60 named places. Positions are in the g
 
 ### Notes
 
-Some facts are only in code: the conditions of recipes, the exceptions for attachments, effects of medicine. Interpreting script code with a program isn't worth it for about 150 short methods. An LLM writes one sentence for each, stored in `articles/notes.toml` with a claim, as in articles. From then on it is treated as an article.
+Some facts are only in code: the conditions of recipes, the exceptions for attachments, effects of medicine. Interpreting script code with a program isn't worth it for about 150 short methods. An LLM writes one sentence for each, stored in `articles/notes.toml` with its items and claims, as in articles. From then on it is treated as an article. `lookup` shows it at the top of the entry, after "Important". Notes are also the place for whatever makes an item dangerous, useless or misleading, because agents often look up the item and don't search (N13).
 
 ## Articles
 

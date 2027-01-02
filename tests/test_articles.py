@@ -4,9 +4,9 @@ import unittest
 from pathlib import Path
 
 import dayz_tools
-from dayz_knowledge.articles import ArticleError, check, fill, read_article
+from dayz_knowledge.articles import ArticleError, check, fill, read_article, read_notes
 from dayz_knowledge.extract import extract, read_sources
-from dayz_knowledge.pack import pack
+from dayz_knowledge.pack import add_notes, build_entries, pack
 from tests.made_up import RECIPES, server_files
 
 TEXT = """+++
@@ -33,6 +33,48 @@ def states(text: str = TEXT, before: dict | None = None, **changed: str) -> dict
     return check([read_article("packs", text)], files, read_sources(files), before or {})["packs"]
 
 
+NOTES = """[[notes]]
+items = ["Blade", "Blade_Long"]
+text = "It makes a {items/Pack_Red/name}."
+claims = [{says = "So", file = "dta/scripts/recipes.c", text = 'InsertIngredient(1, "Blade")'}]
+"""
+
+
+class Notes(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def read(self, text: str) -> list:
+        (self.folder / "notes.toml").write_text(text, encoding="utf-8")
+        return read_notes(self.folder)
+
+    def test_lookup_says_them(self):
+        files = server_files()
+        facts, _ = extract(files)
+        for recipes, warning in ((RECIPES, False), (RECIPES.replace('InsertIngredient(1, "Blade");', ""), True)):
+            notes = self.read(NOTES)
+            changed = server_files(recipes=recipes)
+            found = check(notes, changed, read_sources(changed), {})
+            entries = build_entries(facts, {}, {})
+            add_notes(entries, [(note, fill(note.body, facts), found[note.name]) for note in notes])
+            for name in ("Blade", "Long Blade"):
+                text = dayz_tools.describe(next(entry for entry in entries if entry["name"] == name))
+                self.assertIn("Important: It makes a Pack (Red).", text)
+                self.assertEqual("may be wrong" in text, warning)
+
+    def test_mistakes_are_refused(self):
+        self.assertEqual(read_notes(self.folder), [])  # without the file
+        for wrong in (NOTES.replace("claims", "other"), NOTES + NOTES, NOTES.replace("says", "said"), "x"):
+            with self.subTest(wrong[:40]), self.assertRaises(ArticleError):
+                self.read(wrong)
+        facts, _ = extract(server_files())
+        notes = [(note, note.body, {}) for note in self.read(NOTES.replace("Blade_Long", "Nothing"))]
+        with self.assertRaisesRegex(ValueError, "Nothing"):
+            add_notes(build_entries(facts, {}, {}), notes)
+
+
 class States(unittest.TestCase):
     def test_current(self):
         found = states()
@@ -52,6 +94,12 @@ class States(unittest.TestCase):
         found = states(TEXT.replace("is = 400", "is = 500"))
         self.assertEqual(found["wrong"], ["A tin holds 400"])
         self.assertEqual(states(TEXT.replace("Tin_Opened", "Gone"))["state"], "outdated")
+
+    def test_a_value_outside_of_items(self):
+        claim = 'item = "Bullet_9"\nsection = "cfgAmmo"\nkey = ["initSpeed"]\nis = '
+        text = TEXT.replace('item = "Tin_Opened"\nkey = ["varQuantityMax"]\nis = ', claim)
+        self.assertEqual(states(text.replace("is = 400", "is = 300"))["state"], "current")
+        self.assertEqual(states(text)["state"], "outdated")
 
     def test_a_changed_source_stays_to_be_checked_until_it_is_confirmed(self):
         before = {"packs": states()}

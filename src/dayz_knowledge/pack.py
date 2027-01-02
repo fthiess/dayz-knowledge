@@ -39,12 +39,14 @@ def pack(
     file: Path,
     articles: Iterable[tuple[Article, str, dict]] = (),
     place_aliases: dict | None = None,
+    notes: Iterable[tuple[Article, str, dict]] = (),
 ) -> None:
     """Write the database. It replaces the old one only when it is complete.
 
     `articles` has each article with its text, in which the facts are filled in, and its state.
     """
     entries = build_entries(facts, known, aliases)
+    add_notes(entries, notes)
     file.parent.mkdir(parents=True, exist_ok=True)
     new = file.with_suffix(".new")
     new.unlink(missing_ok=True)
@@ -97,6 +99,18 @@ def pack(
     finally:
         database.close()
     new.replace(file)
+
+
+def add_notes(entries: list[dict], notes: Iterable[tuple[Article, str, dict]]) -> None:
+    """What an entry has to say besides its values, such as that something explodes when it is touched."""
+    by_class = {name: entry for entry in entries for name in entry.get("classes", ())}
+    for note, text, state in notes:
+        if missing := [name for name in note.aliases if name not in by_class]:
+            raise ValueError(f"notes.toml: there is no item {', '.join(missing)}")
+        if "wrong" in state:
+            text = f"{text} (Since an update of the game, this may be wrong.)"
+        for entry in {id(by_class[name]): by_class[name] for name in note.aliases}.values():
+            entry.setdefault("notes", []).append(text)
 
 
 def base_name(name: str) -> str:
