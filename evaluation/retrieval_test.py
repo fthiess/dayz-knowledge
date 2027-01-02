@@ -4,11 +4,14 @@ import argparse
 import os
 import sys
 from pathlib import Path
+from typing import get_args
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "src"), str(ROOT / "evaluation")]
 
 from questions import read_questions  # noqa: E402
+
+from dayz_knowledge.articles import read_articles  # noqa: E402
 
 
 def main() -> int:
@@ -22,6 +25,11 @@ def main() -> int:
 
     tools = {tool.__name__: tool for tool in dayz_tools.TOOLS}
     checked = failed = longest = 0
+    topics = set(get_args(dayz_tools.Topic)) - {"unsure"}
+    articles = {article.name for article in read_articles(args.data / "articles")}
+    if topics != articles:
+        failed = checked = 1
+        print(f"Topic in dayz_tools.py isn't up to date: {', '.join(sorted(topics ^ articles))}")
     for question in read_questions(args.data, args.stage):
         if "call" not in question:
             continue

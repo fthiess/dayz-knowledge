@@ -18,7 +18,7 @@ from contextlib import closing
 from pathlib import Path
 from typing import Literal
 
-FORMAT = 3
+FORMAT = 4
 MOST_NAMES = 12  # in one list
 MOST_RECIPES = 8
 FEW_USES = 5  # so many recipes that use something are written out
@@ -31,6 +31,44 @@ Measure = Literal[
     "energy", "water", "capacity", "insulation", "bullet_protection", "melee_protection", "rounds_per_minute",
     "magazine_rounds", "health_damage", "shock_damage", "speed", "fuel_liters", "seats", "weight", "amount_in_world",
 ]  # fmt: skip
+
+Topic = Literal[
+    "unsure",
+    "armor-and-weapons",
+    "base-building",
+    "bleeding",
+    "blood-and-transfusions",
+    "broken-legs",
+    "code-locks",
+    "cold-flu-pneumonia",
+    "condition-and-repair",
+    "day-night-weather",
+    "explosives-and-traps",
+    "farming",
+    "fire",
+    "fishing",
+    "food-and-water",
+    "gas-zones",
+    "health",
+    "human-meat",
+    "hunting",
+    "immune-system",
+    "infected",
+    "loot",
+    "meat",
+    "medicines",
+    "our-server",
+    "raiding",
+    "stamina",
+    "stomach-illness",
+    "storage",
+    "unconscious-and-shock",
+    "underground-bunker",
+    "vehicles",
+    "warmth",
+    "wolves-and-bears",
+    "wound-infection",
+]  # the names of the articles. evaluation/retrieval_test.py compares them with the database
 
 
 class DataError(Exception):
@@ -99,15 +137,21 @@ def rank(kind: Kind, by: Measure, lowest: bool = False, only_obtainable: bool = 
     return "\n".join(lines)
 
 
-def search(question: str) -> str:
-    """Find out how something in DayZ works: illness, injuries and how to treat them, gas, attacks by wolves and
-    bears, hunting, cooking and storing meat. Not for single items: use lookup for those.
+def search(question: str, topic: Topic) -> str:
+    """Find out how something in DayZ works, on our own server too: illness, injuries, dangers, needs, hunting,
+    bases and raiding, vehicles, loot, fighting, and what to do in an emergency. Returns one article. Not for single
+    items: use lookup for those.
 
     Args:
         question: What you want to know, in a few words, such as "cough after gas zone".
+        topic: The article that fits best. Choose it by what has happened or what the player wants. "unsure" looks
+            for the words of the question instead, which often finds the wrong article.
     """
     with closing(_open()) as database:
         rows, missing = _search(database, question)
+        chosen = database.execute("SELECT title, body, warning FROM articles WHERE name = ?", (topic,)).fetchone()
+        if chosen:
+            rows, missing = [chosen, *(row for row in rows if row["title"] != chosen["title"])], []
         if not rows:
             titles = [row["title"] for row in database.execute("SELECT title FROM articles ORDER BY title")]
             return f"There is no article about that. There are articles about: {'; '.join(titles) or 'nothing yet'}."
@@ -224,15 +268,18 @@ def _search(database: sqlite3.Connection, question: str) -> tuple[list[sqlite3.R
 
     One word in the title or two in the text are enough. The fewer articles have a word, the more it counts: after
     gas, somebody unconscious needs the article about gas, although others say more about being unconscious.
+    Single words mislead, though, so an article also gets points if one of its aliases, which are what players ask,
+    is like the question as a whole.
     """
     words = [word for word in dict.fromkeys(re.findall(r"[a-z0-9]+", question.lower())) if word not in EMPTY]
     if not words:
         return [], []
     found: dict[int, sqlite3.Row] = {}
     hits: dict[int, int] = {}
-    count = database.execute("SELECT count(*) FROM articles").fetchone()[0]
+    articles = database.execute("SELECT rowid, title, aliases FROM articles").fetchall()
     scores: dict[int, float] = {}
     words_in: dict[int, set[str]] = {}
+    worth: dict[str, float] = {}  # of each word of the question
     for word in words:
         for column, weight in (("{title aliases}", 2), ("body", 1)):
             query = "SELECT rowid, title, body, warning FROM articles WHERE articles MATCH ?"
@@ -241,10 +288,40 @@ def _search(database: sqlite3.Connection, question: str) -> tuple[list[sqlite3.R
                 found[row["rowid"]] = row
                 words_in.setdefault(row["rowid"], set()).add(word)
                 hits[row["rowid"]] = hits.get(row["rowid"], 0) + weight
-                scores[row["rowid"]] = scores.get(row["rowid"], 0) + weight * math.log((count + 1) / len(rows))
+                rare = math.log((len(articles) + 1) / len(rows))
+                scores[row["rowid"]] = scores.get(row["rowid"], 0) + weight * rare
+                worth[word] = max(worth.get(word, 0), rare)
+    wanted = {_stem(word): worth.get(word, 0) for word in words}
+    for row in articles:
+        if row["rowid"] in scores:
+            alike = max(_alike(wanted, phrase) for phrase in (row["title"], *row["aliases"].split("; ")))
+            scores[row["rowid"]] += ALIKE * alike * sum(wanted.values())
     order = sorted((number for number in hits if hits[number] >= 2), key=lambda number: -scores[number])
     missing = [word for word in words if word not in words_in[order[0]]] if order else []
     return [found[number] for number in order], missing
+
+
+ALIKE = 3.0  # how much a phrase that is like the question counts, compared with single words
+
+
+def _alike(wanted: dict[str, float], phrase: str) -> float:
+    """From 0 to 1: how much of the question is in the phrase, and how much of the phrase in the question."""
+    stems = {_stem(word) for word in re.findall(r"[a-z0-9]+", phrase.lower()) if word not in EMPTY}
+    common = sum(worth for stem, worth in wanted.items() if stem in stems)
+    if not common:
+        return 0.0
+    of_question = common / sum(wanted.values())
+    of_phrase = sum(stem in wanted for stem in stems) / len(stems)
+    return 2 * of_question * of_phrase / (of_question + of_phrase)
+
+
+def _stem(word: str) -> str:
+    """Without common endings, so that locked and locking are the same word."""
+    for ending in ("ing", "ed", "es", "s", "e"):
+        if word.endswith(ending) and len(word) - len(ending) >= 3:
+            word = word.removesuffix(ending)
+            break
+    return word[:-1] if len(word) > 3 and word[-1] == word[-2] else word
 
 
 def _explained(database: sqlite3.Connection, name: str) -> str:
@@ -435,7 +512,7 @@ KINDS = {
 }  # fmt: skip
 NOT_WANTED = {
     "loot", "zone", "area", "place", "near", "nearest", "closest", "building", "spawn", "location", "spot", "where",
-    "is", "in", "to", "get", "find", "nearby", "around", "any",
+    "is", "in", "to", "get", "find", "nearby", "around", "any", "can", "we", "i", "you", "here", "there", "allowed",
 }  # fmt: skip
 
 

@@ -159,9 +159,11 @@ class Search(unittest.TestCase):
 
     def test_the_best_article_first(self):
         self.pack()
-        self.assertTrue(dayz_tools.search("how do I make a rucksack?").startswith("Packs and how to make them\nTake"))
-        self.assertTrue(dayz_tools.search("what is a knot?").startswith("Knots"))
-        self.assertIn("(Other articles: ", dayz_tools.search("knots for packs"))
+        self.assertTrue(
+            dayz_tools.search("how do I make a rucksack?", "unsure").startswith("Packs and how to make them\nTake")
+        )
+        self.assertTrue(dayz_tools.search("what is a knot?", "unsure").startswith("Knots"))
+        self.assertIn("(Other articles: ", dayz_tools.search("knots for packs", "unsure"))
 
     def test_a_rare_word_counts_more(self):
         facts, _ = extract(server_files())
@@ -176,7 +178,7 @@ class Search(unittest.TestCase):
             )
         ]
         pack(facts, {}, {}, {}, self.file, articles)
-        self.assertTrue(dayz_tools.search("asleep in the swamp").startswith("Swamp"))
+        self.assertTrue(dayz_tools.search("asleep in the swamp", "unsure").startswith("Swamp"))
 
     def test_lookup_names_the_articles_about_a_thing(self):
         facts, _ = extract(server_files())
@@ -187,21 +189,28 @@ class Search(unittest.TestCase):
 
     def test_it_says_what_the_article_leaves_out(self):
         self.pack()
-        text = dayz_tools.search("knots for horses")
+        text = dayz_tools.search("knots for horses", "unsure")
         self.assertTrue(text.startswith("This is only the closest article. It doesn't mention: horses.\nKnots"), text)
+
+    def test_the_topic_decides(self):
+        self.pack()
+        # The made-up articles aren't in the list of topics, but the names in the database count
+        first = dayz_tools.search("rope", "packs").split("\n")[0]
+        self.assertEqual(first, "Packs and how to make them")
+        self.assertEqual(dayz_tools.search("anything at all", "packs").split("\n")[0], first)
 
     def test_one_word_in_the_text_is_not_enough(self):
         self.pack()
         self.assertEqual(
-            dayz_tools.search("where is my blade?"),
+            dayz_tools.search("where is my blade?", "unsure"),
             "There is no article about that. There are articles about: Knots; Packs and how to make them.",
         )
-        self.assertIn("no article", dayz_tools.search("how is it?"))
-        self.assertIn("no article", dayz_tools.search('"; DROP TABLE articles'))
+        self.assertIn("no article", dayz_tools.search("how is it?", "unsure"))
+        self.assertIn("no article", dayz_tools.search('"; DROP TABLE articles', "unsure"))
 
     def test_a_warning_if_it_is_outdated(self):
         self.pack({"state": "outdated", "wrong": ["A pack takes three cords"]})
-        self.assertIn("may be wrong: A pack takes three cords.", dayz_tools.search("rucksack"))
+        self.assertIn("may be wrong: A pack takes three cords.", dayz_tools.search("rucksack", "unsure"))
 
 
 if __name__ == "__main__":

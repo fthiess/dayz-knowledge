@@ -16,7 +16,7 @@ from .articles import Article
 from .extract import ways_to_get
 from .store import Facts
 
-FORMAT = 3  # dayz_tools.py refuses a file with another number
+FORMAT = 4  # dayz_tools.py refuses a file with another number
 
 # Slots for carrying, cooking and storing things. They say nothing about what belongs together
 GENERAL_SLOT = re.compile(
@@ -59,7 +59,8 @@ def pack(
                 CREATE TABLE entries (id INTEGER PRIMARY KEY, name TEXT, kind TEXT, obtainable INTEGER, data TEXT);
                 CREATE TABLE names (name TEXT, entry INTEGER, source TEXT);
                 CREATE TABLE measures (kind TEXT, measure TEXT, entry INTEGER, value REAL, detail TEXT);
-                CREATE VIRTUAL TABLE articles USING fts5 (title, aliases, body, warning UNINDEXED, tokenize = 'porter');
+                CREATE VIRTUAL TABLE articles USING fts5
+                    (title, aliases, body, warning UNINDEXED, name UNINDEXED, tokenize = 'porter');
                 CREATE TABLE map (kind TEXT, data TEXT);
                 CREATE INDEX by_measure ON measures (measure, kind, value);
                 """
@@ -94,8 +95,8 @@ def pack(
                     if "wrong" in state
                     else ""
                 )
-                row = (article.title, "; ".join(article.aliases), body, wrong)
-                database.execute("INSERT INTO articles VALUES (?, ?, ?, ?)", row)
+                row = (article.title, "; ".join(article.aliases), body, wrong, article.name)
+                database.execute("INSERT INTO articles VALUES (?, ?, ?, ?, ?)", row)
     finally:
         database.close()
     new.replace(file)

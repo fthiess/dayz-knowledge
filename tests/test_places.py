@@ -200,6 +200,7 @@ class Where(unittest.TestCase):
 
     def test_where_building_is_forbidden(self):
         self.assertIn("at Nórthby building is NOT allowed", dayz_tools.where("no-build zone", "Northby"))
+        self.assertIn("is allowed", dayz_tools.where("can we build a base here", "Southam"))
         text = dayz_tools.where("can I build", "Southam")
         self.assertIn("at Southam building is allowed", text)
         self.assertIn("1. 2.5 km northwest", text)
