@@ -109,3 +109,9 @@ Most of them were of four kinds:
 Whether to use the antidote or bandages first on somebody who passed out in gas depends on the seconds that have gone by. In a simulation, bandages first saves more players within about 13 seconds, and nobody after about 16. The article keeps the antidote first as the rule, because asking an agent takes time, and names the exception.
 
 The search counted only how many words matched, so a question about passing out in gas led to the article on low blood. Rare words now count more, and `lookup` names the articles in which a thing is explained.
+
+## N11: The owner's review of the first group (2027-01-01)
+
+The owner found nothing wrong in the twelve articles, and added about 25 remarks. Those about the game were checked against its files. Most were confirmed, and every unknown can causes food poisoning, not only most. New were that ruined shoes make the feet bleed, and that getting out of a car above 8 km/h causes a wound. Two don't hold on our server: at 8 km/h or less, getting out is harmless, and human bodies give no fat. The code does infect human fat, and the first correction said so, until a check showed that no body has any. So a claim can hold for code that never runs. Three lessons are now in the brief: say whether pills are taken together or one after the other, say "nothing helps" instead of a list of what doesn't, and use the name that players use (Kuru).
+
+`search` returns one article per question, which is about 500 to 1,650 tokens. In a prototype, the opening and the three best sections of an article came to half of that, and left out what the question needed in 4 of 47 cases.

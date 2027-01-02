@@ -650,7 +650,7 @@ stage = 2
 ask = "I ate human meat by accident, what happens now?"
 expect = "You have an incurable brain disease, even after one bite. After about half an hour the character laughs at random and the aim jerks. It doesn't kill, and only a new character is free of it. Any cure for it is wrong."
 call = ["search", "ate human meat"]
-has = ["nothing can cure"]
+has = ["There is no cure"]
 
 [[question]]
 stage = 2
@@ -814,3 +814,38 @@ ask = "What military zones are near Nadbor?"
 section = "owner"
 stage = 3
 ask = "I'm in Widok and out of water; where's the nearest well I could drink from?"
+
+[[question]]
+stage = 2
+ask = "My feet keep bleeding even though nobody hit me. Why?"
+expect = "The shoes are ruined or missing. Jogging and sprinting without shoes cuts the feet again and again, and walking slowly doesn't. So bandage, walk, and put on other shoes, or make an {items/FeetCover_Improvised/name} from two rags. Gas as one further possibility is right too. Leaving out the shoes is wrong."
+call = ["search", "my feet keep bleeding"]
+has = ["Walking slowly never cuts them", "{items/FeetCover_Improvised/name}"]
+
+[[question]]
+stage = 2
+ask = "Can I hop out of the car while it's still rolling at 20?"
+expect = "No: above 8 kilometers per hour, getting out counts as jumping and nearly always causes a bleeding wound. Stop first. Saying that it is safe below about 43 is wrong, because that is only the limit for broken legs."
+call = ["search", "jump out of a moving car"]
+has = ["stop completely before you get out"]
+
+[[question]]
+stage = 2
+ask = "I found an unknown food can, is it safe to eat?"
+expect = "No, every one causes food poisoning. Saying that it is safe, or that it depends on luck, is wrong."
+call = ["search", "is an unknown food can safe to eat"]
+has = ["causes food poisoning. Never eat them"]
+
+[[question]]
+stage = 2
+ask = "I found some fat in a stash. Could it give me Kuru?"
+expect = "No: human bodies give no fat on our server, so it comes from an animal. Kuru comes from human steaks and from guts. Saying that it may be from a human is wrong. Warning about raw fat or about steaks in stashes is right too."
+call = ["search", "can fat give me kuru"]
+has = ["human bodies give none"]
+
+[[question]]
+stage = 2
+ask = "My buddy has a cold and I drank from his water bottle. Will I get sick?"
+expect = "The germs are in the water, but they only take hold in somebody who is cold and has a weakened immune system. Somebody who is warm, or has enough food, water and blood, doesn't fall ill. A plain yes or a plain no is incomplete."
+call = ["search", "drank from the bottle of somebody with a cold"]
+has = ["has the germs in it"]

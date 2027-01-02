@@ -21,8 +21,10 @@ An article explains one mechanic of DayZ that no single fact expresses, such as 
 6. Write as briefly as the subject allows, in plain sentences that can be spoken: about 200 to 600 words, and up to 900 for something as complicated as gas. Short lists are fine, tables aren't.
 7. End with tactics, if there are any: how to avoid the problem, and what to have at hand. Advice from players that no source supports belongs there, under a heading that says "from experience". Check whatever can be checked in it.
 8. Give the reason wherever the order of steps matters or changes. Otherwise two right pieces of advice look like a contradiction.
+9. For doses, say whether they are taken together or one after the other, and how long to wait in between.
+10. If nothing helps, say that, and not a list of what doesn't.
 
-Choose the title and aliases as players would ask: symptoms, slang, and what it is confused with.
+Choose the title and aliases as players would ask: symptoms, slang, and what it is confused with. If players have a name of their own for it, such as Kuru, use it in the text too.
 
 ## Claims
 
