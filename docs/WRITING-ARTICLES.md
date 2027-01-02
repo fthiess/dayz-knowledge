@@ -23,6 +23,7 @@ An article explains one mechanic of DayZ that no single fact expresses, such as 
 8. Give the reason wherever the order of steps matters or changes. Otherwise two right pieces of advice look like a contradiction.
 9. For doses, say whether they are taken together or one after the other, and how long to wait in between.
 10. If nothing helps, say that, and not a list of what doesn't.
+11. If something makes an item dangerous, check that `lookup` says so too. Agents often look up the item and don't search (N13).
 
 Choose the title and aliases as players would ask: symptoms, slang, and what it is confused with. If players have a name of their own for it, such as Kuru, use it in the text too.
 
@@ -32,6 +33,6 @@ Each number and each statement about causes and cures has a claim. Quote enough 
 
 ## Checking
 
-Somebody else checks each article against the sources before it is used: a person, or an LLM that hasn't seen how it was written. They don't rely on the claims, which only show that a quoted line exists, and not that it means what the article says. They recompute every number, and look for what is missing that would put a player in danger.
+Somebody else checks each article against the sources before it is used: a person, or an LLM that hasn't seen how it was written. They don't rely on the claims, which only show that a quoted line exists, and not that it means what the article says. They recompute every number, and look for what is missing that would put a player in danger. They also play through a few situations step by step, with only the text at hand: that is how missing first steps are found, such as a lid that has to be opened (N13).
 
 The same goes for the questions in the evaluation. Whoever writes an article and the expected answer makes the same mistake in both, and the test passes. The check has to cover the expected answers as well.
