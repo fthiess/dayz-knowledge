@@ -6,7 +6,7 @@ import tomllib
 from pathlib import Path
 
 from . import fetch as fetching
-from .articles import ArticleError, check, fill, read_articles
+from .articles import ArticleError, check, fill, read_articles, read_notes
 from .configs import ConfigError
 from .extract import extract, read_sources
 from .loot import LootError
@@ -80,7 +80,7 @@ def do_extract(place: Workplace, args: argparse.Namespace) -> int:
     if problems and not args.accept:
         print("Nothing was changed. --accept uses these facts anyway.", file=sys.stderr)
         return 1
-    articles = read_articles(place.articles)
+    articles = [*read_articles(place.articles), *read_notes(place.articles)]
     for article in articles:
         fill(article.body, facts)  # a fact that is missing stops here, before anything is written
     states = check(articles, files, sources, read_json(place.states))
@@ -120,15 +120,20 @@ def do_pack(place: Workplace, args: argparse.Namespace) -> int:
     if args.dry_run:
         print(f"Would write {place.database}")
         return 0
-    articles, states = read_articles(place.articles), read_json(place.states)
+    states = read_json(place.states)
+    articles, notes = (
+        [(each, fill(each.body, facts), states.get(each.name, {})) for each in read(place.articles)]
+        for read in (read_articles, read_notes)
+    )
     pack(
         facts,
         read_toml(place.data / "known.toml"),
         place.aliases(),
         read_manifest(place.facts),
         place.database,
-        [(article, fill(article.body, facts), states.get(article.name, {})) for article in articles],
+        articles,
         place.place_aliases(),
+        notes,
     )
     print(f"Database: {place.database}, {place.database.stat().st_size / 1e6:.1f} MB")
     return 0

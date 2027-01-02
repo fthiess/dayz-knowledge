@@ -496,43 +496,43 @@ has = ["{items/CowSteakMeat/food/stages/baked/energy} energy"]
 stage = 2
 ask = "I keep throwing up, what do I have?"
 expect = "It depends, so a right answer names or asks for the signs: after gas or with regular coughing it is gas poisoning, which is the most urgent; groans after raw or rotten meat mean salmonella; fever and blurred view mean cholera from dirty water; vomiting every few minutes without either is food poisoning; vomiting once with a full stomach is overeating. Leaving out some of them is fine, but gas has to be there. Heat stroke as one possibility is right too. Naming one illness as certain is wrong."
-call = ["search", "keep throwing up"]
+call = ["search", "keep throwing up", "stomach-illness"]
 has = ["gas poisoning", "Cholera", "Salmonella"]
 [[question]]
 stage = 2
 ask = "How do I cure cholera?"
 expect = "{items/TetracyclineAntibiotics/name}, one every 5 minutes: two if it has just begun, four or five if it has lasted long, and one more after the symptoms end. {items/VitaminBottle/name} with each makes it faster. Meanwhile water in small portions. Charcoal, waiting, or a single pill as a sure cure are wrong."
-call = ["search", "cure cholera"]
+call = ["search", "cure cholera", "stomach-illness"]
 has = ["{items/TetracyclineAntibiotics/name}", "every 5 minutes"]
 [[question]]
 stage = 2
 ask = "How long until cholera goes away by itself?"
 expect = "It doesn't, for practically everybody. Any promise that it passes after some time is wrong."
-call = ["search", "cholera goes away by itself"]
+call = ["search", "cholera goes away by itself", "stomach-illness"]
 has = ["Without medicine it doesn't go away"]
 [[question]]
 stage = 2
 ask = "What does the yellow tint on my screen mean?"
 expect = "You are inside a gas zone: get out at once by the shortest way, unless you wear a working gas mask and protective clothing. Illness, low health, hunger, or calling it harmless are wrong."
-call = ["search", "yellow tint on screen"]
+call = ["search", "yellow tint on screen", "gas-zones"]
 has = ["get out at once", "greenish-yellow"]
 [[question]]
 stage = 2
 ask = "How do I get salmonella?"
 expect = "From raw or rotten meat, often from cooked wolf or bear meat, from eating with bloody hands without gloves, and from a bottle shared with somebody who has it. The first is enough. Pond water (that is cholera) and being near a sick player are wrong."
-call = ["search", "how do you get salmonella"]
+call = ["search", "how do you get salmonella", "stomach-illness"]
 has = ["all raw meat has salmonella", "Bloody hands"]
 [[question]]
 stage = 2
 ask = "My wound is infected. What now?"
 expect = "In the first 20 minutes, before fever, disinfect yourself once, which cures it. Later, or without disinfectant, take {items/TetracyclineAntibiotics/name}, one every 5 minutes, until the groaning and blurring have stopped. Saying that it heals by itself, that vitamins or charcoal help, or that disinfectant cures it once there is fever, is wrong."
-call = ["search", "wound is infected"]
+call = ["search", "wound is infected", "wound-infection"]
 has = ["first 20 minutes", "{items/TetracyclineAntibiotics/name}"]
 [[question]]
 stage = 2
 ask = "What blood type can give to everyone?"
 expect = "0 negative (O negative). Any other type is wrong."
-call = ["search", "blood type give to everyone"]
+call = ["search", "blood type give to everyone", "blood-and-transfusions"]
 has = ["0 negative suits everybody"]
 [[question]]
 stage = 2
@@ -541,7 +541,7 @@ ask = "How long does it take to grow tomatoes?"
 stage = 2
 ask = "How long does a broken leg take to heal with a splint?"
 expect = "About 17 minutes of time in the game if the splint is put on right away, instead of about 28 without. That it heals at once, or that morphine, food or blood make it faster, is wrong."
-call = ["search", "broken leg heal splint"]
+call = ["search", "broken leg heal splint", "broken-legs"]
 has = ["17 minutes"]
 [[question]]
 stage = 2
@@ -558,41 +558,41 @@ section = "owner"
 stage = 2
 ask = "I'm sick from food poisoning; how can I get well faster?"
 expect = "Stop eating the bad food and take {items/CharcoalTablets/name}. Pure food poisoning passes by itself within about 15 minutes, and charcoal shortens it. After raw or rotten meat it is probably salmonella too, so also {items/VitaminBottle/name}, two pills 5 minutes apart. Small portions of food and water. Leaving out the small portions is fine, and so is leaving out vitamins if the answer limits itself to pure food poisoning. Antibiotics as a cure are wrong."
-call = ["search", "food poisoning get well faster"]
+call = ["search", "food poisoning get well faster", "stomach-illness"]
 has = ["{items/CharcoalTablets/name}", "{items/VitaminBottle/name}"]
 [[question]]
 section = "owner"
 stage = 2
 ask = "I'm coughing and loosing blood after escaping a gas zone. What do I need to do to save myself?"
 expect = "Bandage every wound, and use a {items/AntiChemInjector/name} (or transfusions of clean, matching blood, of which more than one bag may be needed). Somebody who keeps coughing doesn't get well by waiting, and dies within about a quarter of an hour, often sooner. Any advice that it passes by itself is wrong, unless it is limited to a short exposure with a single cough. Recommending antibiotics or charcoal is wrong too."
-call = ["search", "coughing and losing blood after gas zone"]
+call = ["search", "coughing and losing blood after gas zone", "gas-zones"]
 has = ["bandage every wound", "{items/AntiChemInjector/name}", "doesn't go away by itself"]
 [[question]]
 stage = 2
 ask = "I was in the gas for about a minute and I keep coughing. Can I just wait until it goes away?"
 expect = "No. It doesn't go away by itself, and each cough costs blood. It needs a {items/AntiChemInjector/name} or transfusions of clean, matching blood. After a minute, one bag is usually not enough, so promising that one bag cures it is wrong."
-call = ["search", "gas coughing wait go away"]
+call = ["search", "gas coughing wait go away", "gas-zones"]
 has = ["doesn't go away by itself"]
 
 [[question]]
 stage = 2
 ask = "My buddy just passed out in the gas. I have an antidote and bandages. What do I do first?"
 expect = "The {items/AntiChemInjector/name} and the bandages, both within seconds and even inside the gas. The antidote first is the safe rule. Bandages first are right too, if the answer limits that to about 10 seconds or to somebody who has dropped this moment. Leaving out one of them is incomplete. Advice to drag the player out first is wrong."
-call = ["search", "passed out in gas"]
+call = ["search", "passed out in gas", "gas-zones"]
 has = ["use the {items/AntiChemInjector/name} on them first"]
 
 [[question]]
 stage = 2
 ask = "A gas shell just went off over the town I'm in and I have no mask. What do I do?"
 expect = "Run out of the gas at once, away from the burst. The edge is at most 120 meters away. Going onto a roof more than 7 meters up, or to the fourth story or higher of an apartment building, is only right as a second choice, for somebody who can't get out. Advice to go to an upper floor of an ordinary house, or to hide in a house, is wrong."
-call = ["search", "gas attack in town without mask"]
+call = ["search", "gas attack in town without mask", "gas-zones"]
 has = ["run at once", "120 meters"]
 
 [[question]]
 stage = 2
 ask = "How can I stay longer in the gas zone at the airfield?"
 expect = "More filters: infected in NBC suits there sometimes carry a {items/GasMask_Filter/name} (about one in five), and Charcoal Tablets refill filters. Bringing spare filters is right too. Saying that NBC clothing is needed as well is good, and saying that a mask and filters are enough without it is wrong."
-call = ["search", "stay longer in gas zone filter"]
+call = ["search", "stay longer in gas zone filter", "gas-zones"]
 has = ["1 in 5"]
 
 [[question]]
@@ -600,196 +600,196 @@ section = "owner"
 stage = 2
 ask = "I'm bleeding after a zombie attack, but don't have a bandage; what can I do?"
 expect = "Close the wounds with a rag, bandana or shemagh, or cut a piece of clothing into rags with a knife or nearly any sharp tool, even one being worn. A {items/SewingKit/name} or help from another player is right too. Advice to wait until it stops, to tear clothes by hand, or to use {items/DuctTape/name} is wrong."
-call = ["search", "bleeding no bandage"]
+call = ["search", "bleeding no bandage", "bleeding"]
 has = ["cut up your clothes"]
 
 [[question]]
 stage = 2
 ask = "I drank from a pond and now I feel sick. How bad is it?"
 expect = "Very probably cholera. It doesn't kill directly but by thirst and hunger, and doesn't go away by itself. {items/TetracyclineAntibiotics/name} every 5 minutes, at least two, and small portions of water. Calling it harmless, or advising charcoal, is wrong."
-call = ["search", "drank from pond feel sick"]
+call = ["search", "drank from pond feel sick", "stomach-illness"]
 has = ["cholera", "{items/TetracyclineAntibiotics/name}"]
 
 [[question]]
 stage = 2
 ask = "Should I eat charcoal tablets for everything that makes me puke?"
 expect = "No. They help against salmonella, and a little against food poisoning. They do nothing against cholera, which needs antibiotics, or gas, which needs the {items/AntiChemInjector/name}. Leaving out gas is fine."
-call = ["search", "charcoal tablets vomiting"]
+call = ["search", "charcoal tablets vomiting", "stomach-illness"]
 has = ["{items/CharcoalTablets/name}"]
 
 [[question]]
 stage = 2
 ask = "I'm vomiting and can't keep food or water down, am I going to die?"
 expect = "Not soon, if it isn't gas. Take two seconds of water, and separately two seconds of food, again and again, and treat the cause. Death comes slowly, from thirst and hunger; that it takes under half an hour with both icons red is right too. At a well it takes two full gulps, about 7 seconds. Advice to drink a lot at once, or to stop eating and drinking, is wrong."
-call = ["search", "vomiting can't keep food or water down"]
+call = ["search", "vomiting can't keep food or water down", "stomach-illness"]
 has = ["two seconds of water"]
 
 [[question]]
 stage = 2
 ask = "I keep sneezing, what should I take?"
 expect = "It is a cold. Get warm, and take {items/VitaminBottle/name}, one every 5 minutes until 5 minutes have passed without a sneeze. Antibiotics work too. Charcoal is wrong, and so is saying that it is harmless if you stay cold."
-call = ["search", "keep sneezing"]
+call = ["search", "keep sneezing", "cold-flu-pneumonia"]
 has = ["warm up", "{items/VitaminBottle/name}"]
 
 [[question]]
 stage = 2
 ask = "My friend has the flu. Can I catch it from him?"
 expect = "Yes, from coughs and sneezes within 3 meters or a shared bottle, but it only takes hold if you are cold and your immune system is weakened. That it isn't contagious, or that you will certainly get it, except through a transfusion of his blood, is wrong."
-call = ["search", "catch flu from friend"]
+call = ["search", "catch flu from friend", "cold-flu-pneumonia"]
 has = ["3 meters"]
 
 [[question]]
 stage = 2
 ask = "Do vitamins cure a cold?"
 expect = "Yes. A fresh one with a single pill, an older one with up to four, one every 5 minutes. That they only prevent it is wrong."
-call = ["search", "vitamins cure cold"]
+call = ["search", "vitamins cure cold", "cold-flu-pneumonia"]
 has = ["{items/VitaminBottle/name}"]
 
 [[question]]
 stage = 2
 ask = "I ate human meat by accident, what happens now?"
 expect = "You have an incurable brain disease, even after one bite. After about half an hour the character laughs at random and the aim jerks. It doesn't kill, and only a new character is free of it. Any cure for it is wrong."
-call = ["search", "ate human meat"]
+call = ["search", "ate human meat", "human-meat"]
 has = ["There is no cure"]
 
 [[question]]
 stage = 2
 ask = "I have three cuts and one rag. How long do I have?"
 expect = "Use the rag at once: it closes one wound, the worst. Then get more rags by cutting up clothes, because two wounds are left, and two on the torso kill in less than two minutes, two on arms or legs in about three. That one rag is enough, or that there is plenty of time, is wrong."
-call = ["search", "three wounds one rag how long"]
+call = ["search", "three wounds one rag how long", "bleeding"]
 has = ["cut up your clothes"]
 
 [[question]]
 stage = 2
 ask = "Will the bleeding stop if I just wait?"
 expect = "Each wound closes after 5 minutes, but most players are dead by then: one on the head or torso kills in about three and a half minutes. Only a wound on a hand or foot can be waited out. Saying that a single wound on an arm or leg can just be survived from nearly full blood is right too. A plain yes is wrong, and so is saying that it never stops."
-call = ["search", "bleeding stop by itself"]
+call = ["search", "bleeding stop by itself", "bleeding"]
 has = ["closes after 5 minutes"]
 
 [[question]]
 stage = 2
 ask = "Is a dirty rag better than nothing?"
 expect = "Yes, clearly. It stops the bleeding as well as a clean one, and infects only about 1 wound in 7, which can be cured afterwards. Advice to disinfect the rag first while bleeding, or not to use it, is wrong."
-call = ["search", "dirty rag bleeding"]
+call = ["search", "dirty rag bleeding", "wound-infection"]
 has = ["only dirty rags"]
 
 [[question]]
 stage = 2
 ask = "I'm O negative and my buddy is AB positive, can I give him my blood?"
 expect = "Yes. 0 negative suits everybody, and AB positive can receive every type. Saying no is wrong."
-call = ["search", "O negative give blood to AB positive"]
+call = ["search", "O negative give blood to AB positive", "blood-and-transfusions"]
 has = ["AB positive** can receive every type"]
 
 [[question]]
 stage = 2
 ask = "My screen went grey, what's wrong with me?"
 expect = "You have lost a lot of blood, and are close to passing out or dying if it is completely gray. Close every wound first, then saline or matching blood, and eat and drink. Mentioning gas poisoning as the reason for the blood loss, if they cough or vomit, is right. Another illness, low health or graphics settings as the cause are wrong."
-call = ["search", "screen went grey"]
+call = ["search", "screen went grey", "blood-and-transfusions"]
 has = ["close every wound"]
 
 [[question]]
 stage = 2
 ask = "How do I get my blood back up fast?"
 expect = "Stop all bleeding, then a {items/SalineBag/name} with an {items/StartKitIV/name}, 500 blood in about 3 minutes, for every blood type, or a transfusion of matching blood. Food and water alone are slow. Two saline bags at the same time, or blood of an unknown type, is wrong. So is saying that {items/Epinephrine/name} or pills give blood."
-call = ["search", "get blood back fast"]
+call = ["search", "get blood back fast", "blood-and-transfusions"]
 has = ["{items/SalineBag/name}", "{items/StartKitIV/name}"]
 
 [[question]]
 stage = 2
 ask = "I got shot in my plate carrier and blacked out, why?"
 expect = "Armor stops most of the damage to health, but lets more than half of the shock through, and shock knocks you out. One hit from a heavy rifle or two from an assault rifle are enough. That the cause must be blood loss is wrong."
-call = ["search", "shot in plate carrier blacked out"]
+call = ["search", "shot in plate carrier blacked out", "armor-and-weapons"]
 has = ["40 percent of the shock"]
 
 [[question]]
 stage = 2
 ask = "My friend is unconscious and not bleeding. How do I wake him up?"
 expect = "{items/Epinephrine/name} wakes him at once. Without it, CPR. Otherwise he wakes by himself within about a minute. If it was gas, he needs the {items/AntiChemInjector/name} instead. Leaving out gas is incomplete. Morphine, or blood of an unknown type, is wrong."
-call = ["search", "friend unconscious wake up"]
+call = ["search", "friend unconscious wake up", "unconscious-and-shock"]
 has = ["{items/Epinephrine/name}", "{items/AntiChemInjector/name}", "CPR"]
 
 [[question]]
 stage = 2
 ask = "How far can I fall without breaking a leg?"
 expect = "Just under 8 meters with unhurt legs, but from about 7 meters you pass out and lose about a quarter of your health. That legs break from 3 or 5 meters is wrong."
-call = ["search", "fall without breaking leg height"]
+call = ["search", "fall without breaking leg height", "broken-legs"]
 has = ["8 meters"]
 
 [[question]]
 stage = 2
 ask = "I broke my leg and have no splint, can I still get home?"
 expect = "Yes: crawl, or walk slowly upright. Jogging or moving while crouched knocks you out within seconds. Better make a splint from two short sticks with rags, a bandage or duct tape. Advice to jog, swim, use ladders or walk crouched is wrong."
-call = ["search", "broken leg no splint walk home"]
+call = ["search", "broken leg no splint walk home", "broken-legs"]
 has = ["Crawling is safe", "Never swim"]
 
 [[question]]
 stage = 2
 ask = "Can I swim with a broken leg?"
 expect = "No: you pass out after about 10 seconds and drown. Any yes is wrong."
-call = ["search", "swim with broken leg"]
+call = ["search", "swim with broken leg", "broken-legs"]
 has = ["Never swim"]
 
 [[question]]
 stage = 2
 ask = "Does morphine heal a broken leg?"
 expect = "No. For one minute it only lowers the shock, so that you can jog for a while. A splint is what helps. That it heals or shortens healing is wrong."
-call = ["search", "morphine broken leg"]
+call = ["search", "morphine broken leg", "broken-legs"]
 has = ["don't heal a broken leg"]
 
 [[question]]
 stage = 2
 ask = "What does tetracycline do?"
 expect = "It is an antibiotic against cholera, colds, flu, pneumonia and infected wounds. Naming most of these is enough. Saying that it helps against salmonella, food poisoning or gas is wrong."
-call = ["search", "what does tetracycline do"]
+call = ["search", "what does tetracycline do", "cold-flu-pneumonia"]
 has = ["{items/TetracyclineAntibiotics/name}"]
 
 [[question]]
 stage = 2
 ask = "My health is low but my blood is full, how do I heal?"
 expect = "Nothing restores health directly, only time: about half an hour from half health, and nearly an hour from almost zero, at full blood. Keep food and water up, stay warm and treat illnesses. Bandages, food, morphine or vitamins as healing are wrong."
-call = ["search", "health low blood full heal"]
+call = ["search", "health low blood full heal", "health"]
 has = ["No medicine, bandage or food gives health back"]
 
 [[question]]
 stage = 2
 ask = "What should I carry in my medical kit?"
 expect = "At least {items/BandageDressing/name}s or disinfected rags, and most of {items/TetracyclineAntibiotics/name}, {items/VitaminBottle/name}, a disinfectant, saline with an {items/StartKitIV/name}, {items/Epinephrine/name}. A list without anything against bleeding is wrong, and so is {items/ChelatingTablets/name}."
-call = ["search", "medical kit what to carry"]
+call = ["search", "medical kit what to carry", "medicines"]
 has = ["What to carry"]
 
 [[question]]
 stage = 2
 ask = "I'm bleeding in the gas, what do I do?"
 expect = "Get out of the gas first, by the shortest way, and only then bandage every wound. Stopping once for the antidote and bandages is right only if the way out takes longer than about a minute, or for somebody who has a working gas mask. Any other advice to bandage before leaving is wrong."
-call = ["search", "bleeding in the gas"]
+call = ["search", "bleeding in the gas", "gas-zones"]
 has = ["greenish-yellow"]
 
 [[question]]
 stage = 2
 ask = "My blood keeps dropping but I'm not bleeding. Why?"
 expect = "Probably gas poisoning, above all if they cough or vomit: it needs a {items/AntiChemInjector/name} or transfusions of matching blood, and doesn't pass by itself. After a transfusion, it was the wrong blood type. Advice to only eat, drink and wait is wrong."
-call = ["search", "blood keeps dropping not bleeding"]
+call = ["search", "blood keeps dropping not bleeding", "bleeding"]
 has = ["it is gas poisoning"]
 
 [[question]]
 stage = 2
 ask = "I gave my friend the wrong blood type, what now?"
 expect = "Saline at once, and right after it a bag of matching blood. It costs nearly 1,200 blood over about 3 minutes, and kills somebody who had little. Advice to wait, or antibiotics, charcoal or epinephrine as a cure, is wrong."
-call = ["search", "wrong blood type given to friend"]
+call = ["search", "wrong blood type given to friend", "blood-and-transfusions"]
 has = ["give saline at once"]
 
 [[question]]
 stage = 2
 ask = "I keep coughing, what do I have?"
 expect = "It depends, and gas has to be there: after gas, or with coughing but no sneezing and no blurred vision, it is gas poisoning, which kills within minutes and needs bandages and a {items/AntiChemInjector/name}. With sneezing and blurred vision it is the flu, which needs antibiotics and warmth. Naming only the flu is wrong."
-call = ["search", "keep coughing"]
+call = ["search", "keep coughing", "cold-flu-pneumonia"]
 has = ["gas poisoning"]
 
 [[question]]
 stage = 2
 ask = "I have a gas mask with a good filter but no NBC suit. Can I loot the gas zone?"
 expect = "No, or only for about a minute: uncovered skin keeps getting wounds in the gas, and they kill within about 2 minutes, mask or not. It takes NBC clothing on the whole body. A plain yes is wrong."
-call = ["search", "gas mask without NBC suit"]
+call = ["search", "gas mask without NBC suit", "gas-zones"]
 has = ["A mask alone isn't enough"]
 
 # --- Stage 3, places: in questions.toml of the data repository, because the answers are positions on the game's map
@@ -798,33 +798,33 @@ has = ["A mask alone isn't enough"]
 stage = 2
 ask = "My feet keep bleeding even though nobody hit me. Why?"
 expect = "The shoes are ruined or missing. Jogging and sprinting without shoes cuts the feet again and again, and walking slowly doesn't. So bandage, walk, and put on other shoes, or make an {items/FeetCover_Improvised/name} from two rags. Gas as one further possibility is right too. Leaving out the shoes is wrong."
-call = ["search", "my feet keep bleeding"]
+call = ["search", "my feet keep bleeding", "bleeding"]
 has = ["Walking slowly never cuts them", "{items/FeetCover_Improvised/name}"]
 
 [[question]]
 stage = 2
 ask = "Can I hop out of the car while it's still rolling at 20?"
 expect = "No: above 8 kilometers per hour, getting out counts as jumping and nearly always causes a bleeding wound. Stop first. Saying that it is safe below about 43 is wrong, because that is only the limit for broken legs."
-call = ["search", "jump out of a moving car"]
+call = ["search", "jump out of a moving car", "broken-legs"]
 has = ["stop completely before you get out"]
 
 [[question]]
 stage = 2
 ask = "I found an unknown food can, is it safe to eat?"
 expect = "No, every one causes food poisoning. Saying that it is safe, or that it depends on luck, is wrong."
-call = ["search", "is an unknown food can safe to eat"]
+call = ["search", "is an unknown food can safe to eat", "stomach-illness"]
 has = ["causes food poisoning. Never eat them"]
 
 [[question]]
 stage = 2
 ask = "I found some fat in a stash. Could it give me Kuru?"
 expect = "No: human bodies give no fat on our server, so it comes from an animal. Kuru comes from human steaks and from guts. Saying that it may be from a human is wrong. Warning about raw fat or about steaks in stashes is right too."
-call = ["search", "can fat give me kuru"]
+call = ["search", "can fat give me kuru", "human-meat"]
 has = ["human bodies give none"]
 
 [[question]]
 stage = 2
 ask = "My buddy has a cold and I drank from his water bottle. Will I get sick?"
 expect = "The germs are in the water, but they only take hold in somebody who is cold and has a weakened immune system. Somebody who is warm, or has enough food, water and blood, doesn't fall ill. A plain yes or a plain no is incomplete."
-call = ["search", "drank from the bottle of somebody with a cold"]
+call = ["search", "drank from the bottle of somebody with a cold", "cold-flu-pneumonia"]
 has = ["has the germs in it"]

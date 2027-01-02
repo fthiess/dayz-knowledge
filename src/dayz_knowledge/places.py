@@ -69,7 +69,7 @@ def read_places(files: dict[str, bytes], sources: "Sources") -> dict[str, dict[s
         "places": _named(sources),
         "buildings": _buildings(files, sources, areas),
         "areas": _tiers(areas),
-        "spots": {**_gas(files), **_events(files), **_animals(files)},
+        "spots": {**_gas(files), **_no_build(files), **_events(files), **_animals(files)},
     }
 
 
@@ -144,6 +144,20 @@ def _gas(files: dict[str, bytes]) -> dict[str, dict]:
         name = f"gas/{area['AreaName']}"
         spot = [round(x), round(z), round(area["Data"]["Radius"])]
         found[name] = {"id": name, "name": area["AreaName"], "kind": "gas", "spots": [spot]}
+    return found
+
+
+def _no_build(files: dict[str, bytes]) -> dict[str, dict]:
+    """Circles in which our settings of the mod Advanced Groups forbid building."""
+    found = {}
+    for path in files:
+        if not path.endswith("/LBGroup/NoBuildZones.json"):
+            continue
+        settings = json.loads(files[path].decode("utf-8-sig"))
+        for number, zone in enumerate(settings["zones"] if settings.get("enabled") else ()):
+            name = f"nobuild/{number:02}"
+            spot = [round(zone["x"]), round(zone["y"]), round(zone["r"])]
+            found[name] = {"id": name, "name": zone.get("name", ""), "kind": "nobuild", "spots": [spot]}
     return found
 
 

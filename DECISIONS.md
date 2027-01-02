@@ -151,3 +151,32 @@ N9 planned one article. With what the first check added, it would have had well 
 **Not settled by the files:** whether a script takes the damage of a hit from an animal a second time, as it seems. Shots to kill are given as rough numbers, with the advice to be ready to shoot again. Whether a closed door, a fire or a car stops wolves isn't known either, and the article says so.
 
 The questions about hunting are in the data repository, like those about the map.
+
+## N14: The remaining articles (2027-01-01)
+
+Daily needs, our server, getting things and fighting, 20 articles in one batch, because the owner wanted to review them together. Six authors wrote three each, with a shared list of who writes what, so that they don't contradict each other. Each set was then checked twice by others. Two subjects were split off when they got long: code locks, and the lower levels of the bunker.
+
+**What the checks found.** As before, all claims held and every check still found something deadly or expensive. New kinds of mistakes:
+
+- **A condition left out of bold advice:** "bury it", which keeps things for only 14 days, and "you can always get out", which isn't true below the flooded room.
+- **An action that the game doesn't offer there:** from the wrong side of a wall, from the bank instead of in the water, on a campfire instead of an oven.
+- **A tool or item that exists, but not on our server,** such as the chainsaw.
+- **Settings of ours that don't do what was meant.** They are reported to the owner, and the articles describe how it is now.
+
+**Positions in the terrain.** The way out of the bunker was worked out from the models and the terrain of an installed game, which aren't in the snapshot. So no claim protects it, and an update of the map would go unnoticed.
+
+## N15: The agent chooses the article (2027-01-01)
+
+`search` looked for the words of a question. With 12 articles that was right in nearly all cases. With more than 30, it opened the wrong one for about a quarter of 62 questions that it hadn't been tuned for. Comparing whole phrases helped a little. Now `search` has a second argument with the names of all articles, and the LLM chooses. In the same 62 questions, Sonnet opened the right article at once wherever it needed one, except in about five cases, and then mostly corrected itself. The list costs about 150 tokens. It is in the code, because a tool's description can't depend on the database, and the retrieval test compares the two. The word search remains for "unsure".
+
+## N16: Notes on items (2027-01-01)
+
+N13 had shown that agents look up an item and don't search. So `articles/notes.toml`, which the plan had foreseen, now holds what makes an item dangerous, useless or misleading, with claims as in articles. `lookup` shows it first. Claims can also quote parts of the configuration that aren't items, such as ammunition.
+
+`where` also knows the circles in which our settings forbid building.
+
+## N17: Two settings corrected, and doors (2027-01-01)
+
+The owner had the two settings from N14 corrected on the server: one raid saw can now be enough for a lock, and all storage of that mod lasts equally long. After the next `update`, the claims named exactly the articles and notes that had become wrong.
+
+The owner also knows from playing that wolves and infected can't open doors or get through closed ones. The files don't show that. So it stands in the articles without a claim, and it changes the first advice: into a house, and close the door. For bears it isn't known.

@@ -53,7 +53,7 @@ class MapFacts(unittest.TestCase):
         self.assertEqual(len(self.facts["areas"]), 40)
 
     def test_spots_of_active_events_only(self):
-        self.assertEqual(set(self.facts["spots"]), {"gas/Fort", "event/VehicleTest", "animal/Deer"})
+        self.assertEqual(set(self.facts["spots"]), {"gas/Fort", "nobuild/00", "event/VehicleTest", "animal/Deer"})
         self.assertEqual(self.facts["spots"]["animal/Deer"]["spots"], [[2000, 1000, 200]])
 
 
@@ -197,6 +197,15 @@ class Where(unittest.TestCase):
 
     def test_a_tier_counts_for_spots_too(self):
         self.assertIn("Nothing on this map fits: water pump, tier 2", dayz_tools.where("well tier 2"))
+
+    def test_where_building_is_forbidden(self):
+        self.assertIn("at Nórthby building is NOT allowed", dayz_tools.where("no-build zone", "Northby"))
+        self.assertIn("is allowed", dayz_tools.where("can we build a base here", "Southam"))
+        text = dayz_tools.where("can I build", "Southam")
+        self.assertIn("at Southam building is allowed", text)
+        self.assertIn("1. 2.5 km northwest", text)
+        self.assertIn("Building isn't allowed in its middle.", dayz_tools.where("Northby"))
+        self.assertIn("Building is allowed in its middle.", dayz_tools.where("Southam"))
 
     def test_nothing(self):
         self.assertIn("nothing on the map", dayz_tools.where("unicorns"))

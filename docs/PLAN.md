@@ -150,7 +150,7 @@ Livonia has 5,753 building positions and 60 named places. Positions are in the g
 
 ### Notes
 
-Some facts are only in code: the conditions of recipes, the exceptions for attachments, effects of medicine. Interpreting script code with a program isn't worth it for about 150 short methods. An LLM writes one sentence for each, stored in `articles/notes.toml` with a claim, as in articles. From then on it is treated as an article.
+Some facts are only in code: the conditions of recipes, the exceptions for attachments, effects of medicine. Interpreting script code with a program isn't worth it for about 150 short methods. An LLM writes one sentence for each, stored in `articles/notes.toml` with its items and claims, as in articles. From then on it is treated as an article. `lookup` shows it at the top of the entry, after "Important". Notes are also the place for whatever makes an item dangerous, useless or misleading, because agents often look up the item and don't search (N13).
 
 ## Articles
 
@@ -215,7 +215,7 @@ Every round of tool use adds about a second to a spoken answer, so each tool is 
 
 **`lookup(name)`** returns everything relevant about one item: names, what it is, values, ways to obtain it, what attaches to it and what it attaches to, recipes that make it and recipes that use it. Lists are shortened sensibly ("12 optics, including ..."), and say so.
 
-**`search(question)`** returns the best article in full, and the titles of the next three. It says which words of the question the article doesn't have, so that an article about gas isn't taken for one about food poisoning.
+**`search(question, topic)`** returns one article in full, and the titles of three others. The LLM chooses the topic from the names of all articles (N15). With "unsure", the words of the question decide, and the result says which of them the article doesn't have, so that an article about gas isn't taken for one about food poisoning.
 
 **`rank(kind, by, only)`** returns the top ten of a kind by a value, such as food by energy or backpacks by capacity, optionally only what can be obtained here. Kinds and values are enumerations, so the LLM can't ask for something that doesn't exist.
 

@@ -16,7 +16,7 @@ from .articles import Article
 from .extract import ways_to_get
 from .store import Facts
 
-FORMAT = 3  # dayz_tools.py refuses a file with another number
+FORMAT = 4  # dayz_tools.py refuses a file with another number
 
 # Slots for carrying, cooking and storing things. They say nothing about what belongs together
 GENERAL_SLOT = re.compile(
@@ -39,12 +39,14 @@ def pack(
     file: Path,
     articles: Iterable[tuple[Article, str, dict]] = (),
     place_aliases: dict | None = None,
+    notes: Iterable[tuple[Article, str, dict]] = (),
 ) -> None:
     """Write the database. It replaces the old one only when it is complete.
 
     `articles` has each article with its text, in which the facts are filled in, and its state.
     """
     entries = build_entries(facts, known, aliases)
+    add_notes(entries, notes)
     file.parent.mkdir(parents=True, exist_ok=True)
     new = file.with_suffix(".new")
     new.unlink(missing_ok=True)
@@ -57,7 +59,8 @@ def pack(
                 CREATE TABLE entries (id INTEGER PRIMARY KEY, name TEXT, kind TEXT, obtainable INTEGER, data TEXT);
                 CREATE TABLE names (name TEXT, entry INTEGER, source TEXT);
                 CREATE TABLE measures (kind TEXT, measure TEXT, entry INTEGER, value REAL, detail TEXT);
-                CREATE VIRTUAL TABLE articles USING fts5 (title, aliases, body, warning UNINDEXED, tokenize = 'porter');
+                CREATE VIRTUAL TABLE articles USING fts5
+                    (title, aliases, body, warning UNINDEXED, name UNINDEXED, tokenize = 'porter');
                 CREATE TABLE map (kind TEXT, data TEXT);
                 CREATE INDEX by_measure ON measures (measure, kind, value);
                 """
@@ -92,11 +95,23 @@ def pack(
                     if "wrong" in state
                     else ""
                 )
-                row = (article.title, "; ".join(article.aliases), body, wrong)
-                database.execute("INSERT INTO articles VALUES (?, ?, ?, ?)", row)
+                row = (article.title, "; ".join(article.aliases), body, wrong, article.name)
+                database.execute("INSERT INTO articles VALUES (?, ?, ?, ?, ?)", row)
     finally:
         database.close()
     new.replace(file)
+
+
+def add_notes(entries: list[dict], notes: Iterable[tuple[Article, str, dict]]) -> None:
+    """What an entry has to say besides its values, such as that something explodes when it is touched."""
+    by_class = {name: entry for entry in entries for name in entry.get("classes", ())}
+    for note, text, state in notes:
+        if missing := [name for name in note.aliases if name not in by_class]:
+            raise ValueError(f"notes.toml: there is no item {', '.join(missing)}")
+        if "wrong" in state:
+            text = f"{text} (Since an update of the game, this may be wrong.)"
+        for entry in {id(by_class[name]): by_class[name] for name in note.aliases}.values():
+            entry.setdefault("notes", []).append(text)
 
 
 def base_name(name: str) -> str:
@@ -580,6 +595,11 @@ def build_map(facts: Facts, aliases: dict) -> list[tuple[str, dict]]:
         elif spot["kind"] == "animal":
             title = ANIMALS.get(spot["name"], spot["name"].lower())
             more = OTHER_NAMES.get(title, [])
+        elif spot["kind"] == "nobuild":
+            title, more = (
+                "no-build zone",
+                ["no build", "build", "build base", "building forbidden", "can I build", "building allowed"],
+            )
         else:
             title, more = (
                 "permanent gas zone",

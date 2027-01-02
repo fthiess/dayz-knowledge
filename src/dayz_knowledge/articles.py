@@ -18,8 +18,8 @@ An article is a Markdown file that starts with TOML between two lines of `+++`:
     is = 150
     +++
 
-A claim names a passage in a script or another text file, or a value in the configuration of an item. In the
-text, {items/Rope/name} stands for a fact.
+A claim names a passage in a script or another text file, or a value in the configuration of an item, or of
+something else if it names the `section`, such as "cfgAmmo". In the text, {items/Rope/name} stands for a fact.
 """
 
 import hashlib
@@ -63,10 +63,39 @@ def read_article(name: str, text: str) -> Article:
         raise ArticleError(f"{name}: {error}") from error
     if not found.get("title") or not found.get("claims"):
         raise ArticleError(f"{name}: needs a title and claims")
-    for claim in found["claims"]:
+    _verify_claims(name, found["claims"])
+    return Article(name, found["title"], found.get("aliases", []), found["claims"], parts[2].strip())
+
+
+def read_notes(folder: Path) -> list[Article]:
+    """Sentences for the entries of items, from notes.toml. Each is treated as a tiny article.
+
+    [[notes]]
+    items = ["Rope", "Rope_Long"]    # their classes, which become the aliases here
+    text = "It can't be used for climbing."
+    claims = [{says = "...", file = "...", text = "..."}]
+    """
+    file = folder / "notes.toml"
+    try:
+        notes = tomllib.loads(file.read_text(encoding="utf-8")).get("notes", []) if file.exists() else []
+    except tomllib.TOMLDecodeError as error:
+        raise ArticleError(f"notes.toml: {error}") from error
+    found = []
+    for note in notes:
+        if not note.get("items") or not note.get("text") or not note.get("claims"):
+            raise ArticleError(f"notes.toml: a note needs items, text and claims: {note}")
+        name = f"note on {note['items'][0]}"
+        if any(other.name == name for other in found):
+            raise ArticleError(f"notes.toml: {note['items'][0]} is the first item of two notes")
+        _verify_claims(name, note["claims"])
+        found.append(Article(name, "", note["items"], note["claims"], note["text"]))
+    return found
+
+
+def _verify_claims(name: str, claims: list[dict]) -> None:
+    for claim in claims:
         if not claim.get("says") or not ({"file", "text"} <= claim.keys() or {"item", "key", "is"} <= claim.keys()):
             raise ArticleError(f"{name}: a claim needs `says`, and either `file` and `text`, or `item`, `key` and `is`")
-    return Article(name, found["title"], found.get("aliases", []), found["claims"], parts[2].strip())
 
 
 def check(articles: list[Article], files: dict[str, bytes], sources: Sources, before: dict) -> dict[str, dict]:
@@ -81,7 +110,12 @@ def check(articles: list[Article], files: dict[str, bytes], sources: Sources, be
         hashes, wrong = {}, []
         for claim in article.claims:
             if "item" in claim:
-                view = sources.config.item(claim["item"])
+                section = claim.get("section")  # of the configuration, if it is no item, such as cfgammo
+                view = (
+                    sources.config.view(section.lower(), claim["item"])
+                    if section
+                    else sources.config.item(claim["item"])
+                )
                 value = view.deep(*(key.lower() for key in claim["key"])) if view else None
                 hashes[f"{claim['item']}/{'/'.join(claim['key'])}"] = str(value)
                 if value != claim["is"]:

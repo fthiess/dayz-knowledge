@@ -4,9 +4,9 @@ import unittest
 from pathlib import Path
 
 import dayz_tools
-from dayz_knowledge.articles import ArticleError, check, fill, read_article
+from dayz_knowledge.articles import ArticleError, check, fill, read_article, read_notes
 from dayz_knowledge.extract import extract, read_sources
-from dayz_knowledge.pack import pack
+from dayz_knowledge.pack import add_notes, build_entries, pack
 from tests.made_up import RECIPES, server_files
 
 TEXT = """+++
@@ -33,6 +33,48 @@ def states(text: str = TEXT, before: dict | None = None, **changed: str) -> dict
     return check([read_article("packs", text)], files, read_sources(files), before or {})["packs"]
 
 
+NOTES = """[[notes]]
+items = ["Blade", "Blade_Long"]
+text = "It makes a {items/Pack_Red/name}."
+claims = [{says = "So", file = "dta/scripts/recipes.c", text = 'InsertIngredient(1, "Blade")'}]
+"""
+
+
+class Notes(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def read(self, text: str) -> list:
+        (self.folder / "notes.toml").write_text(text, encoding="utf-8")
+        return read_notes(self.folder)
+
+    def test_lookup_says_them(self):
+        files = server_files()
+        facts, _ = extract(files)
+        for recipes, warning in ((RECIPES, False), (RECIPES.replace('InsertIngredient(1, "Blade");', ""), True)):
+            notes = self.read(NOTES)
+            changed = server_files(recipes=recipes)
+            found = check(notes, changed, read_sources(changed), {})
+            entries = build_entries(facts, {}, {})
+            add_notes(entries, [(note, fill(note.body, facts), found[note.name]) for note in notes])
+            for name in ("Blade", "Long Blade"):
+                text = dayz_tools.describe(next(entry for entry in entries if entry["name"] == name))
+                self.assertIn("Important: It makes a Pack (Red).", text)
+                self.assertEqual("may be wrong" in text, warning)
+
+    def test_mistakes_are_refused(self):
+        self.assertEqual(read_notes(self.folder), [])  # without the file
+        for wrong in (NOTES.replace("claims", "other"), NOTES + NOTES, NOTES.replace("says", "said"), "x"):
+            with self.subTest(wrong[:40]), self.assertRaises(ArticleError):
+                self.read(wrong)
+        facts, _ = extract(server_files())
+        notes = [(note, note.body, {}) for note in self.read(NOTES.replace("Blade_Long", "Nothing"))]
+        with self.assertRaisesRegex(ValueError, "Nothing"):
+            add_notes(build_entries(facts, {}, {}), notes)
+
+
 class States(unittest.TestCase):
     def test_current(self):
         found = states()
@@ -52,6 +94,12 @@ class States(unittest.TestCase):
         found = states(TEXT.replace("is = 400", "is = 500"))
         self.assertEqual(found["wrong"], ["A tin holds 400"])
         self.assertEqual(states(TEXT.replace("Tin_Opened", "Gone"))["state"], "outdated")
+
+    def test_a_value_outside_of_items(self):
+        claim = 'item = "Bullet_9"\nsection = "cfgAmmo"\nkey = ["initSpeed"]\nis = '
+        text = TEXT.replace('item = "Tin_Opened"\nkey = ["varQuantityMax"]\nis = ', claim)
+        self.assertEqual(states(text.replace("is = 400", "is = 300"))["state"], "current")
+        self.assertEqual(states(text)["state"], "outdated")
 
     def test_a_changed_source_stays_to_be_checked_until_it_is_confirmed(self):
         before = {"packs": states()}
@@ -111,9 +159,11 @@ class Search(unittest.TestCase):
 
     def test_the_best_article_first(self):
         self.pack()
-        self.assertTrue(dayz_tools.search("how do I make a rucksack?").startswith("Packs and how to make them\nTake"))
-        self.assertTrue(dayz_tools.search("what is a knot?").startswith("Knots"))
-        self.assertIn("(Other articles: ", dayz_tools.search("knots for packs"))
+        self.assertTrue(
+            dayz_tools.search("how do I make a rucksack?", "unsure").startswith("Packs and how to make them\nTake")
+        )
+        self.assertTrue(dayz_tools.search("what is a knot?", "unsure").startswith("Knots"))
+        self.assertIn("(Other articles: ", dayz_tools.search("knots for packs", "unsure"))
 
     def test_a_rare_word_counts_more(self):
         facts, _ = extract(server_files())
@@ -128,7 +178,7 @@ class Search(unittest.TestCase):
             )
         ]
         pack(facts, {}, {}, {}, self.file, articles)
-        self.assertTrue(dayz_tools.search("asleep in the swamp").startswith("Swamp"))
+        self.assertTrue(dayz_tools.search("asleep in the swamp", "unsure").startswith("Swamp"))
 
     def test_lookup_names_the_articles_about_a_thing(self):
         facts, _ = extract(server_files())
@@ -139,21 +189,28 @@ class Search(unittest.TestCase):
 
     def test_it_says_what_the_article_leaves_out(self):
         self.pack()
-        text = dayz_tools.search("knots for horses")
+        text = dayz_tools.search("knots for horses", "unsure")
         self.assertTrue(text.startswith("This is only the closest article. It doesn't mention: horses.\nKnots"), text)
+
+    def test_the_topic_decides(self):
+        self.pack()
+        # The made-up articles aren't in the list of topics, but the names in the database count
+        first = dayz_tools.search("rope", "packs").split("\n")[0]
+        self.assertEqual(first, "Packs and how to make them")
+        self.assertEqual(dayz_tools.search("anything at all", "packs").split("\n")[0], first)
 
     def test_one_word_in_the_text_is_not_enough(self):
         self.pack()
         self.assertEqual(
-            dayz_tools.search("where is my blade?"),
+            dayz_tools.search("where is my blade?", "unsure"),
             "There is no article about that. There are articles about: Knots; Packs and how to make them.",
         )
-        self.assertIn("no article", dayz_tools.search("how is it?"))
-        self.assertIn("no article", dayz_tools.search('"; DROP TABLE articles'))
+        self.assertIn("no article", dayz_tools.search("how is it?", "unsure"))
+        self.assertIn("no article", dayz_tools.search('"; DROP TABLE articles', "unsure"))
 
     def test_a_warning_if_it_is_outdated(self):
         self.pack({"state": "outdated", "wrong": ["A pack takes three cords"]})
-        self.assertIn("may be wrong: A pack takes three cords.", dayz_tools.search("rucksack"))
+        self.assertIn("may be wrong: A pack takes three cords.", dayz_tools.search("rucksack", "unsure"))
 
 
 if __name__ == "__main__":

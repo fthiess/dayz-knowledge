@@ -23,7 +23,10 @@ An article explains one mechanic of DayZ that no single fact expresses, such as 
 8. Give the reason wherever the order of steps matters or changes. Otherwise two right pieces of advice look like a contradiction.
 9. For doses, say whether they are taken together or one after the other, and how long to wait in between.
 10. If nothing helps, say that, and not a list of what doesn't.
-11. If something makes an item dangerous, check that `lookup` says so too. Agents often look up the item and don't search (N13).
+11. If something makes an item dangerous, useless or misleading, write a note in `articles/notes.toml`, which `lookup` shows first. Agents often look up the item and don't search (N13, N16).
+12. Bold advice needs its condition in the same sentence: "bury it, but only if you come back within 13 days". It is often all that is read out.
+13. Check that the game offers the action in that place, from that side, and with that in the hands, and that the thing exists on our server.
+14. About 300 to 700 words. If an article gets longer, split it by what somebody asks in one situation. A new article's name has to go into `Topic` in `dayz_tools.py`.
 
 Choose the title and aliases as players would ask: symptoms, slang, and what it is confused with. If players have a name of their own for it, such as Kuru, use it in the text too.
 
