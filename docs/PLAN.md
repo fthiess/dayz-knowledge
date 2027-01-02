@@ -149,7 +149,7 @@ Some facts are only in code: the conditions of recipes, the exceptions for attac
 
 ## Articles
 
-Articles cover mechanics. The list is settled at the start of stage 2. We expect 25 to 40, such as: each disease; bleeding, shock and blood; blood types and transfusion; medicine; immune system; hunger, thirst and stomach; temperature and wetness; cooking and preserving; water; fishing, hunting and farming; item condition and repair; damage and armor; stamina; vehicles; base building; flags and raiding here; storage and how long things last; explosives and traps; contaminated areas; the infected; loot tiers and events; day, night and weather here; our mods; server rules.
+Articles cover mechanics. The list is settled at the start of stage 2. We expect 25 to 40, such as: each disease; bleeding, shock and blood; blood types and transfusion; medicine; immune system; hunger, thirst and stomach; temperature and wetness; cooking and preserving; water; hunting, from tracking to storing the meat (N9); fishing and farming; item condition and repair; damage and armor; stamina; vehicles; base building; flags and raiding here; storage and how long things last; explosives and traps; contaminated areas; the infected; loot tiers and events; day, night and weather here; our mods; server rules.
 
 An article is a Markdown file that starts with TOML, which Python can read by itself:
 
@@ -258,9 +258,9 @@ About 80 questions, written before the tools, so that they aren't fitted to what
 
 **Expected answers refer to facts, not numbers,** wherever a fact exists. The question about the energy of an apple names the field, and the number is filled in from the dataset. Otherwise every tuning would break the tests. Some questions are pinned to literal values that somebody has checked in the game, to catch errors of the extractor itself.
 
-There are two tests. The **retrieval test** checks without an LLM that the right tool call returns the needed fact. It runs in the CI of the data repository, as do the checks of the facts. The claims of the articles need a snapshot, so they are only checked during an update. The **answer test** asks the real question in the real prompt format, with Haiku and Sonnet, each with and without the tools, and optionally with a local model. An LLM grades each answer as correct, incomplete, wrong, or declined. Its grading is checked on a sample. It also counts tool calls and tokens.
+There are two tests. The **retrieval test** checks without an LLM that the right tool call returns the needed fact. It runs in the CI of the data repository, as do the checks of the facts. The claims of the articles need a snapshot, so they are only checked during an update. The **answer test** asks the real question in the real prompt format, with Sonnet (D8), with and without the tools, and optionally with a local model. An LLM grades each answer as correct, incomplete, wrong, or declined. Its grading is checked on a sample. It also counts tool calls and tokens.
 
-**Expected results, with the tools:** about 90% correct and 3% wrong for Sonnet, about 85% and 5% for Haiku, and one tool call is enough in about 80% of the questions. A wrong answer is worse than a declined one, so it has a figure of its own.
+**Expected results, with the tools:** about 90% correct and 3% wrong for Sonnet, and one tool call is enough in about 80% of the questions. A wrong answer is worse than a declined one, so it has a figure of its own.
 
 These numbers are hypotheses, not thresholds (D7). They aren't derived from any measurement of what players experience. A result in their neighborhood is good enough, and isn't a reason to go on tuning until it matches. A result far from them means that something is seriously wrong, in the data, the tools or the assumptions behind the numbers, and has to be diagnosed.
 
@@ -316,6 +316,6 @@ The functions for the planner are a by-product of stages 1 and 3. Whether they f
 | The game's engine isn't in the sources. Damage, ballistics and some loot behavior are only partly visible | Articles say what is unknown. WOBO's measurements would be the alternative, with permission (D3) |
 | How the game merges a loot entry that exists twice | Fails on incomplete entries until it is confirmed (see above) |
 | A mod's script changes a mechanic without touching a file that an article names | The list of overridden classes in the report. It can't be complete |
-| Haiku may ignore the tools and answer from memory | Measured by the answer test. Wording of the instructions, or Sonnet |
+| An LLM may ignore the tools and answer from memory, as Haiku did | Measured by the answer test. Wording of the instructions, and no LLM weaker than Sonnet (D8) |
 | Recognition turns a name into another valid name | The result begins with the name found, so a mistake can be heard |
 | The server is updated, but nobody runs `update` | `check`, and a line in the procedure. A schedule later, if it happens |

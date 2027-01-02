@@ -86,3 +86,32 @@ With the final version, Sonnet answered all gas questions correctly in four runs
 ## N8: The owner's review of the first article (2027-01-01)
 
 The length is right for a subject as complicated as gas, so the brief now allows up to 900 words there. Two pieces of advice in it looked like a contradiction, because the reason for the different order was missing. The brief now asks for reasons. The owner also proposed a section on tactics, from experience. Checking it against the game confirmed most of it and added details, such as the height of temporary zones and how many infected carry filters. So experience of players is a good source for what to look up, and articles get such a section.
+
+## D8: Only Sonnet is tested (2027-01-01, owner's call)
+
+Haiku isn't capable enough for the agents, so the answer test and the articles don't have to suit it. `--models haiku` still works. Its results in N4, N5 and N7 stay as a record.
+
+## N9: Hunting gets an article of its own (2027-01-01, owner's suggestion)
+
+It covers how to find and track an animal, which weapons to use, how to butcher it, how to cook the meat, and how to store it. That is the order in which a player needs it, so it is better than a part in an article on fishing and farming. It opens the second group, daily needs. Cooking and preserving in general stay a separate article, which it points to.
+
+## N10: What the checks of the first group found (2027-01-01)
+
+Twelve articles on illness and injuries, each written by one agent, checked by a second, corrected by hand, and checked again by a third. All claims held at every step, and still each round found advice that kills: three in the first check of the revised article on gas, several in the others, and about ten more in the second round. So two rounds are necessary, and corrections need a check as well.
+
+Most of them were of four kinds:
+
+- **A symptom with a second cause.** Each article was right about its own subject, and left out that gas causes the same symptoms.
+- **A second cause of death,** such as bleeding after the antidote, hunger besides thirst, or cold besides pneumonia.
+- **A number for the average case,** such as the pills for a flu that has just begun. A player can't see how far it has come, so the advice has to say when to stop instead.
+- **Articles that contradict each other,** because different agents wrote them.
+
+Whether to use the antidote or bandages first on somebody who passed out in gas depends on the seconds that have gone by. In a simulation, bandages first saves more players within about 13 seconds, and nobody after about 16. The article keeps the antidote first as the rule, because asking an agent takes time, and names the exception.
+
+The search counted only how many words matched, so a question about passing out in gas led to the article on low blood. Rare words now count more, and `lookup` names the articles in which a thing is explained.
+
+## N11: The owner's review of the first group (2027-01-01)
+
+The owner found nothing wrong in the twelve articles, and added about 25 remarks. Those about the game were checked against its files. Most were confirmed, and every unknown can causes food poisoning, not only most. New were that ruined shoes make the feet bleed, and that getting out of a car above 8 km/h causes a wound. Two don't hold on our server: at 8 km/h or less, getting out is harmless, and human bodies give no fat. The code does infect human fat, and the first correction said so, until a check showed that no body has any. So a claim can hold for code that never runs. Three lessons are now in the brief: say whether pills are taken together or one after the other, say "nothing helps" instead of a list of what doesn't, and use the name that players use (Kuru).
+
+`search` returns one article per question, which is about 500 to 1,650 tokens. In a prototype, the opening and the three best sections of an article came to half of that, and left out what the question needed in 4 of 47 cases.

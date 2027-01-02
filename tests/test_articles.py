@@ -115,6 +115,28 @@ class Search(unittest.TestCase):
         self.assertTrue(dayz_tools.search("what is a knot?").startswith("Knots"))
         self.assertIn("(Other articles: ", dayz_tools.search("knots for packs"))
 
+    def test_a_rare_word_counts_more(self):
+        facts, _ = extract(server_files())
+        articles = [
+            (read_article(title, TEXT.replace("Packs and how to make them", title)), body, {})
+            for title, body in (
+                ("Swamp", "Somebody asleep there needs help."),
+                ("Asleep in bed", "Asleep. A swamp is no place for that."),
+                ("Asleep at night", "Night."),
+                ("Asleep by day", "Day."),
+                ("Blankets", "Wool."),
+            )
+        ]
+        pack(facts, {}, {}, {}, self.file, articles)
+        self.assertTrue(dayz_tools.search("asleep in the swamp").startswith("Swamp"))
+
+    def test_lookup_names_the_articles_about_a_thing(self):
+        facts, _ = extract(server_files())
+        packs = read_article("packs", TEXT)
+        pack(facts, {}, {}, {}, self.file, [(packs, fill(packs.body, facts), {})])
+        self.assertIn("in these articles, for search: Packs and how to make them.", dayz_tools.lookup("cord"))
+        self.assertNotIn("for search", dayz_tools.lookup("blade"))
+
     def test_it_says_what_the_article_leaves_out(self):
         self.pack()
         text = dayz_tools.search("knots for horses")
