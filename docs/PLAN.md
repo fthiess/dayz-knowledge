@@ -215,7 +215,7 @@ Every round of tool use adds about a second to a spoken answer, so each tool is 
 
 **`lookup(name)`** returns everything relevant about one item: names, what it is, values, ways to obtain it, what attaches to it and what it attaches to, recipes that make it and recipes that use it. Lists are shortened sensibly ("12 optics, including ..."), and say so.
 
-**`search(question)`** returns the best article in full, and the titles of the next three. It says which words of the question the article doesn't have, so that an article about gas isn't taken for one about food poisoning.
+**`search(question, topic)`** returns one article in full, and the titles of three others. The LLM chooses the topic from the names of all articles (N15). With "unsure", the words of the question decide, and the result says which of them the article doesn't have, so that an article about gas isn't taken for one about food poisoning.
 
 **`rank(kind, by, only)`** returns the top ten of a kind by a value, such as food by energy or backpacks by capacity, optionally only what can be obtained here. Kinds and values are enumerations, so the LLM can't ask for something that doesn't exist.
 

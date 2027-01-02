@@ -13,7 +13,7 @@ Facts about DayZ as played on our server, for LLM agents to look up. **Start wit
 
 ## Where things stand (2027-01-01)
 
-The plan is approved. Stage 1 (facts, `lookup`, `rank`, evaluation) is merged. The owner's own questions showed four gaps, which are closed (N5). Of stage 2, the support for articles and `search` are built, and the twelve articles of the first group, illness and injuries, are written and checked (N8, N10). Stage 3, the map with the tool `where`, is merged (D9, N12); the owner hasn't compared it with the game yet. Of the second group, daily needs, the three articles on hunting are written and checked (N9, N13). The rest follows by `docs/WRITING-ARTICLES.md`, in the order of N5.
+The plan is approved. Stage 1 (facts, `lookup`, `rank`, evaluation) is merged. The owner's own questions showed four gaps, which are closed (N5). Of stage 2, the support for articles and `search` are built, and the twelve articles of the first group, illness and injuries, are written and checked (N8, N10). Stage 3, the map with the tool `where`, is merged (D9, N12); the owner hasn't compared it with the game yet. All articles of N5 are written and checked twice (N10, N13, N14); the last 20 wait for the owner's review. Next is stage 4, live use.
 
 `more_conditions` and `attachment_rules` in the facts mark what else has to be described in articles.
 
@@ -24,4 +24,5 @@ The plan lists the extraction rules. Breaking one gives a wrong result that look
 - Before believing that an answer in the evaluation is wrong, look at the game's file. In the first run, four of the expected answers were wrong, and the tools right (N4).
 - `lookup` has to work for speech recognition. Try misspelled names after every change to `_find` and `_score`.
 - Positions are meters from the **south-west**, east first. The grid on the game's map counts from the **north-west**. After a change to `places.py` or `where`, compare a few results with the map in the game.
+- A new or renamed article also needs its name in `Topic` in `dayz_tools.py`. The retrieval test says so.
 - A change to the database's format needs a new `FORMAT` in `pack.py` and in `dayz_tools.py`.

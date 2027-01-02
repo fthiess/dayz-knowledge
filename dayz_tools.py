@@ -39,6 +39,7 @@ Topic = Literal[
     "bleeding",
     "blood-and-transfusions",
     "broken-legs",
+    "bunker-lower-levels",
     "code-locks",
     "cold-flu-pneumonia",
     "condition-and-repair",
@@ -144,8 +145,9 @@ def search(question: str, topic: Topic) -> str:
 
     Args:
         question: What you want to know, in a few words, such as "cough after gas zone".
-        topic: The article that fits best. Choose it by what has happened or what the player wants. "unsure" looks
-            for the words of the question instead, which often finds the wrong article.
+        topic: The article that fits best. Choose it by what has happened or what the player wants. Charges that
+            beep on a gate are in "raiding", crashes, trains and other events in "loot", and restarts, groups and keys
+            in "our-server". "unsure" looks for the words of the question instead, which can find the wrong one.
     """
     with closing(_open()) as database:
         rows, missing = _search(database, question)
